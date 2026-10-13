@@ -8,7 +8,7 @@ export function VerifiedBadge() {
   );
 }
 
-export function Avatar({ url, name, size = 44 }: { url?: string | null; name?: string | null; size?: number }) {
+export function Avatar({ url, name, size = 44 }: { url?: string | null | undefined; name?: string | null | undefined; size?: number }) {
   const initial = (name || "?").charAt(0).toUpperCase();
   return url ? (
     <img src={url} alt={name ?? "Avatar"} className="rounded-full object-cover" style={{ width: size, height: size }} />
