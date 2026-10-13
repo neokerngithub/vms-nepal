@@ -14,16 +14,125 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      profiles: {
+        Row: {
+          avatar_url: string | null
+          created_at: string
+          email: string | null
+          full_name: string
+          id: string
+          passout_year: number | null
+          registration_number: string | null
+          updated_at: string
+          verification_status: Database["public"]["Enums"]["verification_status"]
+          verification_submitted_at: string | null
+          verification_type:
+            | Database["public"]["Enums"]["verification_type"]
+            | null
+          verified_at: string | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id: string
+          passout_year?: number | null
+          registration_number?: string | null
+          updated_at?: string
+          verification_status?: Database["public"]["Enums"]["verification_status"]
+          verification_submitted_at?: string | null
+          verification_type?:
+            | Database["public"]["Enums"]["verification_type"]
+            | null
+          verified_at?: string | null
+        }
+        Update: {
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string
+          id?: string
+          passout_year?: number | null
+          registration_number?: string | null
+          updated_at?: string
+          verification_status?: Database["public"]["Enums"]["verification_status"]
+          verification_submitted_at?: string | null
+          verification_type?:
+            | Database["public"]["Enums"]["verification_type"]
+            | null
+          verified_at?: string | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
-      [_ in never]: never
+      profile_directory: {
+        Row: {
+          avatar_url: string | null
+          full_name: string | null
+          id: string | null
+          is_verified: boolean | null
+        }
+        Insert: {
+          avatar_url?: string | null
+          full_name?: string | null
+          id?: string | null
+          is_verified?: never
+        }
+        Update: {
+          avatar_url?: string | null
+          full_name?: string | null
+          id?: string | null
+          is_verified?: never
+        }
+        Relationships: []
+      }
     }
     Functions: {
-      [_ in never]: never
+      apply_super_admin: {
+        Args: { _confirmed: string; _email: string; _id: string }
+        Returns: undefined
+      }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_super_admin_email: { Args: { _email: string }; Returns: boolean }
+      review_verification: {
+        Args: { _approve: boolean; _user_id: string }
+        Returns: undefined
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "valuator" | "guest"
+      verification_status:
+        | "unverified"
+        | "pending_approval"
+        | "verified"
+        | "rejected"
+      verification_type: "NEC" | "DEAN"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +259,15 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "valuator", "guest"],
+      verification_status: [
+        "unverified",
+        "pending_approval",
+        "verified",
+        "rejected",
+      ],
+      verification_type: ["NEC", "DEAN"],
+    },
   },
 } as const
