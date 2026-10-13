@@ -10,23 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ShellRouteImport } from './routes/_shell'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as ShellAdminRouteImport } from './routes/_shell/admin'
-import { Route as ShellCalculatorRouteImport } from './routes/_shell/calculator'
-import { Route as ShellConverterRouteImport } from './routes/_shell/converter'
-import { Route as ShellMapRouteImport } from './routes/_shell/map'
-import { Route as ShellRatesRouteImport } from './routes/_shell/rates'
-import { Route as ShellRecordsRouteImport } from './routes/_shell/records'
-import { Route as ShellSettingsRouteImport } from './routes/_shell/settings'
+import { Route as AuthenticatedCalculatorRouteImport } from './routes/_authenticated/calculator'
+import { Route as AuthenticatedConverterRouteImport } from './routes/_authenticated/converter'
+import { Route as AuthenticatedMapRouteImport } from './routes/_authenticated/map'
+import { Route as AuthenticatedRatesRouteImport } from './routes/_authenticated/rates'
+import { Route as AuthenticatedRecordsRouteImport } from './routes/_authenticated/records'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShellRoute = ShellRouteImport.update({
-  id: '/_shell',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -34,117 +32,95 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ShellAdminRoute = ShellAdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => ShellRoute,
-} as any)
-const ShellCalculatorRoute = ShellCalculatorRouteImport.update({
+const AuthenticatedCalculatorRoute = AuthenticatedCalculatorRouteImport.update({
   id: '/calculator',
   path: '/calculator',
-  getParentRoute: () => ShellRoute,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ShellConverterRoute = ShellConverterRouteImport.update({
+const AuthenticatedConverterRoute = AuthenticatedConverterRouteImport.update({
   id: '/converter',
   path: '/converter',
-  getParentRoute: () => ShellRoute,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ShellMapRoute = ShellMapRouteImport.update({
+const AuthenticatedMapRoute = AuthenticatedMapRouteImport.update({
   id: '/map',
   path: '/map',
-  getParentRoute: () => ShellRoute,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ShellRatesRoute = ShellRatesRouteImport.update({
+const AuthenticatedRatesRoute = AuthenticatedRatesRouteImport.update({
   id: '/rates',
   path: '/rates',
-  getParentRoute: () => ShellRoute,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ShellRecordsRoute = ShellRecordsRouteImport.update({
+const AuthenticatedRecordsRoute = AuthenticatedRecordsRouteImport.update({
   id: '/records',
   path: '/records',
-  getParentRoute: () => ShellRoute,
-} as any)
-const ShellSettingsRoute = ShellSettingsRouteImport.update({
-  id: '/settings',
-  path: '/settings',
-  getParentRoute: () => ShellRoute,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/admin': typeof ShellAdminRoute
-  '/calculator': typeof ShellCalculatorRoute
-  '/converter': typeof ShellConverterRoute
-  '/map': typeof ShellMapRoute
-  '/rates': typeof ShellRatesRoute
-  '/records': typeof ShellRecordsRoute
-  '/settings': typeof ShellSettingsRoute
+  '/calculator': typeof AuthenticatedCalculatorRoute
+  '/converter': typeof AuthenticatedConverterRoute
+  '/map': typeof AuthenticatedMapRoute
+  '/rates': typeof AuthenticatedRatesRoute
+  '/records': typeof AuthenticatedRecordsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/admin': typeof ShellAdminRoute
-  '/calculator': typeof ShellCalculatorRoute
-  '/converter': typeof ShellConverterRoute
-  '/map': typeof ShellMapRoute
-  '/rates': typeof ShellRatesRoute
-  '/records': typeof ShellRecordsRoute
-  '/settings': typeof ShellSettingsRoute
+  '/calculator': typeof AuthenticatedCalculatorRoute
+  '/converter': typeof AuthenticatedConverterRoute
+  '/map': typeof AuthenticatedMapRoute
+  '/rates': typeof AuthenticatedRatesRoute
+  '/records': typeof AuthenticatedRecordsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/_shell': typeof ShellRouteWithChildren
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/_shell/admin': typeof ShellAdminRoute
-  '/_shell/calculator': typeof ShellCalculatorRoute
-  '/_shell/converter': typeof ShellConverterRoute
-  '/_shell/map': typeof ShellMapRoute
-  '/_shell/rates': typeof ShellRatesRoute
-  '/_shell/records': typeof ShellRecordsRoute
-  '/_shell/settings': typeof ShellSettingsRoute
+  '/_authenticated/calculator': typeof AuthenticatedCalculatorRoute
+  '/_authenticated/converter': typeof AuthenticatedConverterRoute
+  '/_authenticated/map': typeof AuthenticatedMapRoute
+  '/_authenticated/rates': typeof AuthenticatedRatesRoute
+  '/_authenticated/records': typeof AuthenticatedRecordsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
-    | '/admin'
     | '/calculator'
     | '/converter'
     | '/map'
     | '/rates'
     | '/records'
-    | '/settings'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
-    | '/admin'
     | '/calculator'
     | '/converter'
     | '/map'
     | '/rates'
     | '/records'
-    | '/settings'
   id:
     | '__root__'
     | '/'
-    | '/_shell'
+    | '/_authenticated'
     | '/auth'
-    | '/_shell/admin'
-    | '/_shell/calculator'
-    | '/_shell/converter'
-    | '/_shell/map'
-    | '/_shell/rates'
-    | '/_shell/records'
-    | '/_shell/settings'
+    | '/_authenticated/calculator'
+    | '/_authenticated/converter'
+    | '/_authenticated/map'
+    | '/_authenticated/rates'
+    | '/_authenticated/records'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  ShellRoute: typeof ShellRouteWithChildren
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
 }
 
@@ -157,11 +133,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_shell': {
-      id: '/_shell'
+    '/_authenticated': {
+      id: '/_authenticated'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof ShellRouteImport
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -171,83 +147,66 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_shell/admin': {
-      id: '/_shell/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof ShellAdminRouteImport
-      parentRoute: typeof ShellRoute
-    }
-    '/_shell/calculator': {
-      id: '/_shell/calculator'
+    '/_authenticated/calculator': {
+      id: '/_authenticated/calculator'
       path: '/calculator'
       fullPath: '/calculator'
-      preLoaderRoute: typeof ShellCalculatorRouteImport
-      parentRoute: typeof ShellRoute
+      preLoaderRoute: typeof AuthenticatedCalculatorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_shell/converter': {
-      id: '/_shell/converter'
+    '/_authenticated/converter': {
+      id: '/_authenticated/converter'
       path: '/converter'
       fullPath: '/converter'
-      preLoaderRoute: typeof ShellConverterRouteImport
-      parentRoute: typeof ShellRoute
+      preLoaderRoute: typeof AuthenticatedConverterRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_shell/map': {
-      id: '/_shell/map'
+    '/_authenticated/map': {
+      id: '/_authenticated/map'
       path: '/map'
       fullPath: '/map'
-      preLoaderRoute: typeof ShellMapRouteImport
-      parentRoute: typeof ShellRoute
+      preLoaderRoute: typeof AuthenticatedMapRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_shell/rates': {
-      id: '/_shell/rates'
+    '/_authenticated/rates': {
+      id: '/_authenticated/rates'
       path: '/rates'
       fullPath: '/rates'
-      preLoaderRoute: typeof ShellRatesRouteImport
-      parentRoute: typeof ShellRoute
+      preLoaderRoute: typeof AuthenticatedRatesRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_shell/records': {
-      id: '/_shell/records'
+    '/_authenticated/records': {
+      id: '/_authenticated/records'
       path: '/records'
       fullPath: '/records'
-      preLoaderRoute: typeof ShellRecordsRouteImport
-      parentRoute: typeof ShellRoute
-    }
-    '/_shell/settings': {
-      id: '/_shell/settings'
-      path: '/settings'
-      fullPath: '/settings'
-      preLoaderRoute: typeof ShellSettingsRouteImport
-      parentRoute: typeof ShellRoute
+      preLoaderRoute: typeof AuthenticatedRecordsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
   }
 }
 
-interface ShellRouteChildren {
-  ShellAdminRoute: typeof ShellAdminRoute
-  ShellCalculatorRoute: typeof ShellCalculatorRoute
-  ShellConverterRoute: typeof ShellConverterRoute
-  ShellMapRoute: typeof ShellMapRoute
-  ShellRatesRoute: typeof ShellRatesRoute
-  ShellRecordsRoute: typeof ShellRecordsRoute
-  ShellSettingsRoute: typeof ShellSettingsRoute
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedCalculatorRoute: typeof AuthenticatedCalculatorRoute
+  AuthenticatedConverterRoute: typeof AuthenticatedConverterRoute
+  AuthenticatedMapRoute: typeof AuthenticatedMapRoute
+  AuthenticatedRatesRoute: typeof AuthenticatedRatesRoute
+  AuthenticatedRecordsRoute: typeof AuthenticatedRecordsRoute
 }
 
-const ShellRouteChildren: ShellRouteChildren = {
-  ShellAdminRoute: ShellAdminRoute,
-  ShellCalculatorRoute: ShellCalculatorRoute,
-  ShellConverterRoute: ShellConverterRoute,
-  ShellMapRoute: ShellMapRoute,
-  ShellRatesRoute: ShellRatesRoute,
-  ShellRecordsRoute: ShellRecordsRoute,
-  ShellSettingsRoute: ShellSettingsRoute,
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedCalculatorRoute: AuthenticatedCalculatorRoute,
+  AuthenticatedConverterRoute: AuthenticatedConverterRoute,
+  AuthenticatedMapRoute: AuthenticatedMapRoute,
+  AuthenticatedRatesRoute: AuthenticatedRatesRoute,
+  AuthenticatedRecordsRoute: AuthenticatedRecordsRoute,
 }
 
-const ShellRouteWithChildren = ShellRoute._addFileChildren(ShellRouteChildren)
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  ShellRoute: ShellRouteWithChildren,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
 }
 export const routeTree = rootRouteImport
