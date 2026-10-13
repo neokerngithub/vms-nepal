@@ -1,9 +1,20 @@
-import { createFileRoute, Link, Outlet, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, BadgeCheck, Calculator, Landmark, LogOut, Map, Menu, Repeat, Settings, Shield, List } from "lucide-react";
-import { setSession, useSession } from "@/lib/session";
+import { ArrowLeft, Calculator, Landmark, LogOut, Map, Menu, Repeat, Settings, Shield, List } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { useMe } from "@/lib/auth";
+import { Placeholder } from "@/components/Placeholder";
+import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
 
-export const Route = createFileRoute("/_shell")({ ssr: false, component: Shell });
+export const Route = createFileRoute("/_authenticated")({
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/auth" });
+  },
+  component: Shell,
+});
 
 const tabs = [
   { to: "/map", label: "Map", icon: Map },
@@ -18,9 +29,10 @@ const titles: Record<string, string> = {
 };
 
 function Shell() {
-  const { session, ready } = useSession();
+  const { data: me } = useMe();
   const navigate = useNavigate();
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const [drawer, setDrawer] = useState(false);
   const [profile, setProfile] = useState(false);
@@ -28,11 +40,17 @@ function Shell() {
   const isTab = tabs.some((t) => t.to === pathname);
   if (isTab) lastTab.current = pathname;
 
-  useEffect(() => {
-    if (ready && !session) navigate({ to: "/auth", replace: true });
-  }, [ready, session, navigate]);
   useEffect(() => { setDrawer(false); setProfile(false); }, [pathname]);
-  if (!session) return null;
+
+  async function signOut() {
+    await queryClient.cancelQueries();
+    queryClient.clear();
+    await supabase.auth.signOut();
+    navigate({ to: "/auth", replace: true });
+  }
+
+  const name = me?.profile?.full_name || me?.user.email || "";
+  const verified = me?.profile?.verification_status === "verified";
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -43,13 +61,12 @@ function Shell() {
           <button aria-label="Back" className="tap press flex items-center justify-center rounded-xl" onClick={() => router.navigate({ to: lastTab.current })}><ArrowLeft /></button>
         )}
         <h1 className="text-lg font-semibold">{titles[pathname] ?? "VMS"}</h1>
-        <button aria-label="Profile" onClick={() => setProfile((p) => !p)} className="tap press bg-brand flex items-center justify-center rounded-full font-semibold text-primary-foreground">
-          {session.name.charAt(0).toUpperCase()}
+        <button aria-label="Profile" onClick={() => setProfile((p) => !p)} className="tap press flex items-center justify-center rounded-full">
+          <Avatar url={me?.profile?.avatar_url} name={name} size={40} />
         </button>
       </header>
 
       <main className="flex-1 pb-20">
-        {/* Keep-alive tab panels: always mounted, toggled with CSS */}
         <section className={pathname === "/map" ? "" : "hidden"}><Placeholder title="Universal Map" text="Every record will appear here as a live pin." /></section>
         <section className={pathname === "/records" ? "" : "hidden"}><Placeholder title="Records" text="Field records will be listed here." /></section>
         <section className={pathname === "/converter" ? "" : "hidden"}><Placeholder title="Converter" text="Terai, Hilly and Metric unit conversion." /></section>
@@ -72,16 +89,20 @@ function Shell() {
           <div className="fixed inset-0 z-40 bg-overlay" onClick={() => setProfile(false)} />
           <div className="fixed right-3 top-16 z-50 w-72 rounded-2xl border bg-card p-5">
             <div className="flex items-center gap-3">
-              <div className="bg-brand flex h-12 w-12 items-center justify-center rounded-full text-lg font-bold text-primary-foreground">{session.name.charAt(0).toUpperCase()}</div>
+              <Avatar url={me?.profile?.avatar_url} name={name} size={48} />
               <div className="min-w-0">
-                <div className="truncate font-semibold">{session.name}</div>
-                <div className="truncate text-sm text-muted-foreground">{session.email}</div>
+                <div className="truncate font-semibold">{me?.profile?.full_name || "Unnamed"}</div>
+                <div className="truncate text-sm text-muted-foreground">{me?.user.email}</div>
               </div>
             </div>
-            {session.verified && (
-              <div className="mt-4 inline-flex items-center gap-1 rounded-full border border-verified px-3 py-1 text-xs text-verified"><BadgeCheck className="h-4 w-4" />NEC / DEAN Verified</div>
-            )}
-            <button onClick={() => { setSession(null); navigate({ to: "/", replace: true }); }} className="press tap mt-4 flex w-full items-center justify-center gap-2 rounded-xl border font-medium">
+            <div className="mt-4">
+              {verified ? <VerifiedBadge /> : (
+                <span className="text-xs text-muted-foreground">
+                  {me?.profile?.verification_status === "pending_approval" ? "Verification in review" : "Not verified"}
+                </span>
+              )}
+            </div>
+            <button onClick={signOut} className="press tap mt-4 flex w-full items-center justify-center gap-2 rounded-xl border font-medium">
               <LogOut className="h-4 w-4" />Sign Out
             </button>
           </div>
@@ -95,7 +116,7 @@ function Shell() {
             <div className="mb-4 px-2 font-display text-lg font-bold text-brand">VMS</div>
             <DrawerLink to="/calculator" icon={Calculator} label="Advanced Calculator" />
             <DrawerLink to="/rates" icon={Landmark} label="Government Rates Library" />
-            {session.isAdmin && <DrawerLink to="/admin" icon={Shield} label="Admin Console" />}
+            {me?.isAdmin && <DrawerLink to="/admin" icon={Shield} label="Admin Console" />}
             <DrawerLink to="/settings" icon={Settings} label="Settings" />
             <footer className="mt-auto text-center text-xs text-muted-foreground">
               <div>Terms of Service | Privacy Policy | About VMS</div>
@@ -113,16 +134,5 @@ function DrawerLink({ to, icon: Icon, label }: { to: "/calculator" | "/rates" | 
     <Link to={to} className="press tap flex items-center gap-3 rounded-xl px-3 font-medium hover:bg-secondary">
       <Icon className="h-5 w-5 text-verified" />{label}
     </Link>
-  );
-}
-
-export function Placeholder({ title, text }: { title: string; text: string }) {
-  return (
-    <div className="mx-auto max-w-xl p-6">
-      <div className="rounded-2xl border bg-card p-8 text-center">
-        <h2 className="text-xl font-semibold">{title}</h2>
-        <p className="mt-2 text-muted-foreground">{text}</p>
-      </div>
-    </div>
   );
 }

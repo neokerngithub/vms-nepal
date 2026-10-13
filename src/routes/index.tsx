@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Calculator, MapPin, Repeat, ShieldCheck } from "lucide-react";
 import { Emblem } from "@/components/Emblem";
-import { useSession } from "@/lib/session";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -26,11 +26,12 @@ const features = [
 ];
 
 function Index() {
-  const { session } = useSession();
   const navigate = useNavigate();
   useEffect(() => {
-    if (session) navigate({ to: "/map", replace: true });
-  }, [session, navigate]);
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) navigate({ to: "/map", replace: true });
+    });
+  }, [navigate]);
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center px-6 py-16 text-center">

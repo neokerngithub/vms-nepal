@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Emblem } from "@/components/Emblem";
-import { setSession } from "@/lib/session";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -17,26 +18,62 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
+const input = "tap w-full rounded-xl border bg-card px-4 placeholder:text-muted-foreground";
+
 function AuthPage() {
   const navigate = useNavigate();
+  const [mode, setMode] = useState<"in" | "up">("in");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => { if (data.user) navigate({ to: "/map", replace: true }); });
+  }, [navigate]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true); setMsg(null);
+    if (mode === "in") {
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) setMsg(error.message); else navigate({ to: "/map", replace: true });
+    } else {
+      const { error } = await supabase.auth.signUp({
+        email, password,
+        options: { emailRedirectTo: window.location.origin, data: { full_name: name } },
+      });
+      setMsg(error ? error.message : "Check your email to confirm your account, then sign in.");
+    }
+    setBusy(false);
+  }
+
+  async function google() {
+    const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    if (r.error) { setMsg(r.error.message ?? "Google sign-in failed"); return; }
+    if (r.redirected) return;
+    navigate({ to: "/map", replace: true });
+  }
+
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6">
       <div className="flex justify-center"><Emblem /></div>
-      <h1 className="mt-6 text-center text-2xl font-bold">Sign in</h1>
-      <form
-        className="mt-8 space-y-3"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setSession({ name: name || "Valuator", email, verified: true, isAdmin: true });
-          navigate({ to: "/map", replace: true });
-        }}
-      >
-        <input className="tap w-full rounded-xl border bg-card px-4 placeholder:text-muted-foreground" placeholder="Full name, e.g. Ram Sharma" value={name} onChange={(e) => setName(e.target.value)} />
-        <input required type="email" className="tap w-full rounded-xl border bg-card px-4 placeholder:text-muted-foreground" placeholder="Email, e.g. ram@vmsnepal.com" value={email} onChange={(e) => setEmail(e.target.value)} />
-        <button className="bg-brand press tap w-full rounded-xl font-semibold text-primary-foreground">Continue</button>
+      <h1 className="mt-6 text-center text-2xl font-bold">{mode === "in" ? "Sign in" : "Create account"}</h1>
+      <button onClick={google} className="press tap mt-8 w-full rounded-xl border bg-card font-medium">Continue with Google</button>
+      <div className="my-4 text-center text-xs text-muted-foreground">or</div>
+      <form className="space-y-3" onSubmit={submit}>
+        {mode === "up" && <input className={input} placeholder="Full name, e.g. Ram Sharma" value={name} onChange={(e) => setName(e.target.value)} required />}
+        <input required type="email" className={input} placeholder="Email, e.g. ram@example.com" value={email} onChange={(e) => setEmail(e.target.value)} />
+        <input required type="password" minLength={6} className={input} placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} />
+        <button disabled={busy} className="bg-brand press tap w-full rounded-xl font-semibold text-primary-foreground disabled:opacity-60">
+          {mode === "in" ? "Sign in" : "Sign up"}
+        </button>
       </form>
+      {msg && <p className="mt-4 text-center text-sm text-muted-foreground">{msg}</p>}
+      <button onClick={() => { setMode(mode === "in" ? "up" : "in"); setMsg(null); }} className="tap mt-4 text-sm text-verified">
+        {mode === "in" ? "New here? Create an account" : "Already have an account? Sign in"}
+      </button>
     </main>
   );
 }
