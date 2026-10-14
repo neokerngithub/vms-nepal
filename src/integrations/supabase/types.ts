@@ -65,6 +65,107 @@ export type Database = {
         }
         Relationships: []
       }
+      record_reports: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          record_id: string
+          reporter_id: string
+          resolved: boolean
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          id?: string
+          record_id: string
+          reporter_id?: string
+          resolved?: boolean
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          record_id?: string
+          reporter_id?: string
+          resolved?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "record_reports_record_id_fkey"
+            columns: ["record_id"]
+            isOneToOne: false
+            referencedRelation: "records"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      records: {
+        Row: {
+          address: string
+          cadastral_sheet: string
+          created_at: string
+          created_by: string
+          district: string
+          id: string
+          lat: number
+          lng: number
+          locality: string
+          market_rate: number
+          municipality: string
+          parcel_no: string
+          rate_unit: string
+          remarks: string
+          road_type: string
+          road_width_ft: number | null
+          status: string
+          updated_at: string
+          ward: string
+        }
+        Insert: {
+          address?: string
+          cadastral_sheet?: string
+          created_at?: string
+          created_by?: string
+          district?: string
+          id?: string
+          lat: number
+          lng: number
+          locality?: string
+          market_rate?: number
+          municipality?: string
+          parcel_no?: string
+          rate_unit?: string
+          remarks?: string
+          road_type?: string
+          road_width_ft?: number | null
+          status?: string
+          updated_at?: string
+          ward?: string
+        }
+        Update: {
+          address?: string
+          cadastral_sheet?: string
+          created_at?: string
+          created_by?: string
+          district?: string
+          id?: string
+          lat?: number
+          lng?: number
+          locality?: string
+          market_rate?: number
+          municipality?: string
+          parcel_no?: string
+          rate_unit?: string
+          remarks?: string
+          road_type?: string
+          road_width_ft?: number | null
+          status?: string
+          updated_at?: string
+          ward?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
