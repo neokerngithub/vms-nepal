@@ -5,6 +5,7 @@ import { ArrowLeft, Calculator, Landmark, LogOut, Map, Menu, Repeat, Settings, S
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { Placeholder } from "@/components/Placeholder";
+import { Converter } from "@/components/Converter";
 import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -69,7 +70,7 @@ function Shell() {
       <main className="flex-1 pb-20">
         <section className={pathname === "/map" ? "" : "hidden"}><Placeholder title="Universal Map" text="Every record will appear here as a live pin." /></section>
         <section className={pathname === "/records" ? "" : "hidden"}><Placeholder title="Records" text="Field records will be listed here." /></section>
-        <section className={pathname === "/converter" ? "" : "hidden"}><Placeholder title="Converter" text="Terai, Hilly and Metric unit conversion." /></section>
+        <section className={pathname === "/converter" ? "" : "hidden"}><Converter /></section>
         {!isTab && <Outlet />}
       </main>
 
