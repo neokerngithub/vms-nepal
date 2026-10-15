@@ -1,11 +1,16 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Calculator, Landmark, LogOut, Map, Menu, Repeat, Settings, Shield, List } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { Placeholder } from "@/components/Placeholder";
 import { Converter } from "@/components/Converter";
+import { RecordsList } from "@/components/records/RecordsList";
+import { RecordDetail, RecordForm, ReportDialog } from "@/components/records/RecordSheets";
+import { useRecords } from "@/lib/records";
+
+const MapView = lazy(() => import("@/components/map/MapView"));
 import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -31,6 +36,7 @@ const titles: Record<string, string> = {
 
 function Shell() {
   const { data: me } = useMe();
+  const { data: records = [] } = useRecords();
   const navigate = useNavigate();
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -68,13 +74,17 @@ function Shell() {
       </header>
 
       <main className="flex-1 pb-20">
-        <section className={pathname === "/map" ? "" : "hidden"}><Placeholder title="Universal Map" text="Every record will appear here as a live pin." /></section>
-        <section className={pathname === "/records" ? "" : "hidden"}><Placeholder title="Records" text="Field records will be listed here." /></section>
+        <section className={pathname === "/map" ? "fixed inset-x-0 bottom-16 top-16 z-0" : "hidden"}>
+          <Suspense fallback={<Placeholder title="Loading map" text="Fetching tiles…" />}>
+            <MapView records={records} active={pathname === "/map"} canAdd={!!me?.isValuator} />
+          </Suspense>
+        </section>
+        <section className={pathname === "/records" ? "" : "hidden"}><RecordsList /></section>
         <section className={pathname === "/converter" ? "" : "hidden"}><Converter /></section>
         {!isTab && <Outlet />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 gap-2 border-t bg-card p-2">
+      <nav className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-3 gap-2 border-t bg-card px-2 py-1.5">
         {tabs.map(({ to, label, icon: Icon }) => {
           const active = pathname === to;
           return (
@@ -84,6 +94,10 @@ function Shell() {
           );
         })}
       </nav>
+
+      <RecordForm />
+      <RecordDetail />
+      <ReportDialog />
 
       {profile && (
         <>

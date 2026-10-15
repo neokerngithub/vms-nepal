@@ -1,0 +1,68 @@
+import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { Flag, Pencil, Search, Trash2 } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { filterRecords, formatDate, recordsKey, useRecords, type RecordFilter } from "@/lib/records";
+import { useMe } from "@/lib/auth";
+import { ui } from "@/lib/ui-store";
+import { formatRs } from "@/lib/format";
+import { UNITS } from "@/lib/land";
+
+const tabs: [RecordFilter, string][] = [["total", "Total Records"], ["mine", "My Records"], ["high", "High to Low"], ["low", "Low to High"]];
+
+export function RecordsList() {
+  const { data: records = [], isLoading } = useRecords();
+  const { data: me } = useMe();
+  const qc = useQueryClient();
+  const [q, setQ] = useState("");
+  const [f, setF] = useState<RecordFilter>("total");
+  const list = useMemo(() => filterRecords(records, q, f, me?.user.id), [records, q, f, me?.user.id]);
+
+  async function trash(id: string) {
+    if (!confirm("Remove this record?")) return;
+    await supabase.from("records").update({ status: "deleted" }).eq("id", id);
+    qc.invalidateQueries({ queryKey: recordsKey });
+  }
+
+  return (
+    <div className="mx-auto max-w-xl space-y-3 p-4">
+      <div className="flex items-center gap-2 rounded-xl border bg-card px-3">
+        <Search className="h-4 w-4 text-muted-foreground" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search location, address, ward, district" className="tap w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+      </div>
+      <div className="grid grid-cols-4 gap-1 rounded-xl border bg-card p-1">
+        {tabs.map(([id, label]) => (
+          <button key={id} onClick={() => setF(id)} className={`press tap rounded-lg px-1 text-xs font-medium ${f === id ? "bg-brand text-primary-foreground" : "text-muted-foreground"}`}>{label}</button>
+        ))}
+      </div>
+      {isLoading && <p className="text-center text-muted-foreground">Loading…</p>}
+      {!isLoading && list.length === 0 && <p className="py-8 text-center text-muted-foreground">No records found.</p>}
+      {list.map((r) => {
+        const mine = r.created_by === me?.user.id;
+        return (
+          <div key={r.id} className="rounded-2xl border bg-card p-4">
+            <button onClick={() => ui.set({ detailId: r.id })} className="w-full text-left">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <div className="truncate font-semibold">{[r.locality, r.municipality, r.district].filter(Boolean).join(", ") || "Unnamed location"}</div>
+                  <div className="text-xs text-muted-foreground">Sheet {r.cadastral_sheet || "—"}{r.ward ? ` · Ward ${r.ward}` : ""}</div>
+                </div>
+                <div className="text-right">
+                  <div className="font-bold text-verified">{formatRs(Number(r.market_rate))}</div>
+                  <div className="text-xs text-muted-foreground">per {UNITS.find((u) => u.id === r.rate_unit)?.label ?? r.rate_unit}</div>
+                </div>
+              </div>
+              <div className="mt-2 text-sm text-muted-foreground">{r.road_type || "Road n/a"}{r.road_width_ft ? ` · ${r.road_width_ft} ft` : ""}</div>
+              <div className="mt-1 text-xs text-muted-foreground">{r.creator_name} · {formatDate(r.created_at)}</div>
+            </button>
+            <div className="mt-3 flex justify-end gap-2">
+              {mine && <button aria-label="Edit" onClick={() => ui.set({ form: { record: r } })} className="press tap flex items-center justify-center rounded-xl border"><Pencil className="h-4 w-4" /></button>}
+              {!mine && <button aria-label="Report" onClick={() => ui.set({ reportId: r.id })} className="press tap flex items-center justify-center rounded-xl border"><Flag className="h-4 w-4" /></button>}
+              {me?.isAdmin && <button aria-label="Delete" onClick={() => trash(r.id)} className="press tap flex items-center justify-center rounded-xl border text-destructive"><Trash2 className="h-4 w-4" /></button>}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
