@@ -101,3 +101,24 @@
     font-family: var(--font-display);
   }
 }
+
+/* Map pins */
+.vms-pin {
+  background-image: var(--gradient-brand);
+  border: 2px solid var(--foreground);
+  border-radius: 50% 50% 50% 0;
+  transform: rotate(-45deg);
+}
+.vms-pin-temp {
+  background: var(--destructive);
+}
+.vms-me {
+  background: var(--brand-cyan);
+  border: 3px solid var(--foreground);
+  border-radius: 9999px;
+  box-shadow: 0 0 0 6px color-mix(in oklab, var(--brand-cyan) 30%, transparent);
+}
+.leaflet-container {
+  background: var(--background);
+  font-family: var(--font-sans);
+}
