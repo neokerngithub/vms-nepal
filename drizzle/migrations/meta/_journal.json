@@ -15,6 +15,13 @@
       "when": 1791944181581,
       "tag": "0001_records_and_reports",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792109695667,
+      "tag": "0002_gov_rates",
+      "breakpoints": true
     }
   ]
 }
