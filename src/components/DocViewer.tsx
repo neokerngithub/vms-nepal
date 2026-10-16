@@ -14,7 +14,7 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
         const pdfjs = await import("pdfjs-dist");
         const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
         pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-        const doc = await pdfjs.getDocument(url).promise;
+        const doc = await pdfjs.getDocument({ url }).promise;
         const el = box.current!;
         el.innerHTML = "";
         for (let i = 1; i <= doc.numPages && !cancelled; i++) {
