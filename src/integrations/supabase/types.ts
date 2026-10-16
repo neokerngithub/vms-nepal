@@ -14,6 +14,42 @@ export type Database = {
   }
   public: {
     Tables: {
+      gov_rates: {
+        Row: {
+          approval_status: string
+          created_at: string
+          district_office: string
+          file_path: string | null
+          fiscal_year: string
+          id: string
+          source_type: string
+          submitted_by: string
+          url: string | null
+        }
+        Insert: {
+          approval_status?: string
+          created_at?: string
+          district_office: string
+          file_path?: string | null
+          fiscal_year: string
+          id?: string
+          source_type?: string
+          submitted_by?: string
+          url?: string | null
+        }
+        Update: {
+          approval_status?: string
+          created_at?: string
+          district_office?: string
+          file_path?: string | null
+          fiscal_year?: string
+          id?: string
+          source_type?: string
+          submitted_by?: string
+          url?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

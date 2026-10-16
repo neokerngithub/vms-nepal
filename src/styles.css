@@ -122,3 +122,22 @@
   background: var(--background);
   font-family: var(--font-sans);
 }
+
+/* Light theme (App Preferences) */
+html.light {
+  --background: #f6f8fa;
+  --foreground: #0b0e14;
+  --card: #ffffff;
+  --card-foreground: #0b0e14;
+  --popover: #ffffff;
+  --popover-foreground: #0b0e14;
+  --primary-foreground: #ffffff;
+  --secondary: #eaeef2;
+  --secondary-foreground: #0b0e14;
+  --muted: #eaeef2;
+  --muted-foreground: #57606a;
+  --accent: #eaeef2;
+  --accent-foreground: #0b0e14;
+  --border: #d0d7de;
+  --input: #d0d7de;
+}

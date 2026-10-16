@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { meQueryKey, useMe } from "@/lib/auth";
 import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
+import { LegalSections } from "@/components/LegalSections";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: "Settings — VMS" }, { name: "description", content: "Profile and professional verification" }, { property: "og:title", content: "Settings — VMS" }, { property: "og:description", content: "Profile and professional verification" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -101,6 +102,7 @@ function SettingsPage() {
         <button disabled={saving} className="bg-brand press tap w-full rounded-xl font-semibold text-primary-foreground disabled:opacity-60">Save profile</button>
         {note && <p className="text-center text-sm text-muted-foreground">{note}</p>}
       </form>
+      <LegalSections />
     </div>
   );
 }
