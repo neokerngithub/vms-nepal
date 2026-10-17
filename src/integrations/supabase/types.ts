@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_logs: {
+        Row: {
+          action: string
+          actor_id: string | null
+          created_at: string
+          details: Json
+          entity_id: string
+          entity_type: string
+          id: string
+        }
+        Insert: {
+          action: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          entity_id: string
+          entity_type: string
+          id?: string
+        }
+        Update: {
+          action?: string
+          actor_id?: string | null
+          created_at?: string
+          details?: Json
+          entity_id?: string
+          entity_type?: string
+          id?: string
+        }
+        Relationships: []
+      }
       gov_rates: {
         Row: {
           approval_status: string
@@ -144,6 +174,7 @@ export type Database = {
           created_by: string
           district: string
           id: string
+          is_deleted: boolean
           lat: number
           lng: number
           locality: string
@@ -165,6 +196,7 @@ export type Database = {
           created_by?: string
           district?: string
           id?: string
+          is_deleted?: boolean
           lat: number
           lng: number
           locality?: string
@@ -186,6 +218,7 @@ export type Database = {
           created_by?: string
           district?: string
           id?: string
+          is_deleted?: boolean
           lat?: number
           lng?: number
           locality?: string
@@ -245,6 +278,15 @@ export type Database = {
       }
     }
     Functions: {
+      admin_overview: { Args: never; Returns: Json }
+      admin_permanently_delete_record: {
+        Args: { _record_id: string }
+        Returns: undefined
+      }
+      admin_resolve_report: {
+        Args: { _remove_record?: boolean; _report_id: string }
+        Returns: undefined
+      }
       apply_super_admin: {
         Args: { _confirmed: string; _email: string; _id: string }
         Returns: undefined
