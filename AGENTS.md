@@ -13,4 +13,7 @@
 - Roles live in `public.user_roles` (admin/valuator/guest) checked via `has_role`; verification status is enforced by the `profiles_guard` trigger, never by client code.
 - Public screens read other users only via the `profile_directory` view, since `profiles` holds private NEC/DEAN numbers.
 - Leaflet is browser-only: load map components with `React.lazy` so SSR never imports it. Shared sheets (add/edit, detail, report) open through the tiny store in `src/lib/ui-store.ts` so Map and Records can both trigger them.
-- Record removal is a soft delete (`status`), and only admins can change status (enforced by the `records_guard` trigger).
+- Record removal synchronizes `status` and `is_deleted` through database triggers; only admins can remove or restore, preserving existing map/list visibility.
+- Administrative oversight uses authenticated database RPCs that validate `has_role` before returning private queues or executing destructive actions; permanent deletion is limited to the recycle bin.
+- Audit history is append-only for app users and written by database triggers, so actions from every application surface are retained after entity deletion.
+- Admin presentation and pure oversight calculations live outside route modules; leaf routes never import shared UI from other leaf routes to avoid route code-splitting errors.

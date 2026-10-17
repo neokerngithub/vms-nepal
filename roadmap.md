@@ -1,0 +1,3 @@
+- [ ] Add protected administrative statistics, audit history, report resolution, and recycle-bin operations.
+- [ ] Build Dashboard and Moderation tabs, verification directory, and rate editing.
+- [ ] Test permissions, oversight calculations, and signed-in admin workflows.
