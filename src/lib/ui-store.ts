@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 import type { PropertyRecord } from "@/lib/records";
+import type { LocationFields } from "@/lib/map-location";
 
 type State = {
-  form: null | { record?: PropertyRecord; coords?: { lat: number; lng: number } };
+  form: null | { record?: PropertyRecord; coords?: { lat: number; lng: number }; location?: LocationFields };
   detailId: string | null;
   reportId: string | null;
   flyTo: null | { lat: number; lng: number; at: number };
