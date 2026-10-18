@@ -6,6 +6,8 @@ import { parseLatLng, type PropertyRecord } from "@/lib/records";
 import { ui, useUI } from "@/lib/ui-store";
 import { formatRs } from "@/lib/format";
 import { UNITS } from "@/lib/land";
+import { Button } from "@/components/ui/button";
+import { reverseLocation, type InspectedLocation } from "@/lib/map-location";
 
 const SAT = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const OSM = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -29,6 +31,11 @@ export default function MapView({ records, active, canAdd }: { records: Property
   const [hits, setHits] = useState<Hit[]>([]);
   const [preview, setPreview] = useState<PropertyRecord | null>(null);
   const [gpsError, setGpsError] = useState<string | null>(null);
+  const [inspection, setInspection] = useState<InspectedLocation | null>(null);
+  const [resolving, setResolving] = useState(false);
+  const [lookupError, setLookupError] = useState<string | null>(null);
+  const request = useRef<AbortController | null>(null);
+  const lastLookup = useRef(0);
   const { flyTo } = useUI();
 
   // init
@@ -40,9 +47,9 @@ export default function MapView({ records, active, canAdd }: { records: Property
     sat.addTo(m);
     layers.current = { sat, osm };
     pins.current = L.layerGroup().addTo(m);
+    m.on("click", (e: L.LeafletMouseEvent) => inspect(e.latlng));
     m.on("contextmenu", (e: L.LeafletMouseEvent) => {
-      dropTemp(e.latlng);
-      if (canAddRef.current) ui.set({ form: { coords: { lat: e.latlng.lat, lng: e.latlng.lng } } });
+      inspect(e.latlng);
     });
     map.current = m;
 
@@ -64,8 +71,35 @@ export default function MapView({ records, active, canAdd }: { records: Property
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const canAddRef = useRef(canAdd);
-  canAddRef.current = canAdd;
+  useEffect(() => () => { request.current?.abort(); }, []);
+
+  function inspect(ll: L.LatLng) {
+    request.current?.abort();
+    dropTemp(ll);
+    setPreview(null);
+    setInspection({ lat: ll.lat, lng: ll.lng, district: "", municipality: "", ward: "" });
+    setLookupError(null);
+    setResolving(true);
+    const controller = new AbortController();
+    request.current = controller;
+    const delay = Math.max(0, lastLookup.current + 1100 - Date.now());
+    setTimeout(async () => {
+      if (controller.signal.aborted) return;
+      lastLookup.current = Date.now();
+      try {
+        const fields = await reverseLocation(ll.lat, ll.lng, controller.signal);
+        if (!controller.signal.aborted) setInspection({ lat: ll.lat, lng: ll.lng, ...fields });
+      } catch (error) {
+        if (!controller.signal.aborted) setLookupError(error instanceof Error ? error.message : "Address lookup failed.");
+      } finally { if (!controller.signal.aborted) setResolving(false); }
+    }, delay);
+  }
+
+  function closeInspection() {
+    request.current?.abort();
+    setInspection(null);
+    setResolving(false);
+  }
 
   function dropTemp(ll: L.LatLng) {
     if (!map.current) return;
@@ -86,7 +120,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
     const g = pins.current;
     if (!g) return;
     g.clearLayers();
-    records.forEach((r) => L.marker([r.lat, r.lng], { icon: pinIcon }).on("click", () => setPreview(r)).addTo(g));
+    records.forEach((r) => L.marker([r.lat, r.lng], { icon: pinIcon, bubblingMouseEvents: false }).on("click", () => { closeInspection(); setPreview(r); }).addTo(g));
   }, [records]);
 
   useEffect(() => {
@@ -112,7 +146,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
   function choose(h: Hit) {
     setHits([]); setQ(h.label.startsWith("Go to") ? q : h.label);
     map.current?.flyTo([h.lat, h.lng], 17);
-    dropTemp(L.latLng(h.lat, h.lng));
+    inspect(L.latLng(h.lat, h.lng));
   }
 
   function recenter() {
@@ -124,6 +158,11 @@ export default function MapView({ records, active, canAdd }: { records: Property
   }
 
   function addHere() {
+    if (inspection) {
+      ui.set({ form: { coords: { lat: inspection.lat, lng: inspection.lng }, location: { district: inspection.district, municipality: inspection.municipality, ward: inspection.ward } } });
+      closeInspection();
+      return;
+    }
     const c = temp.current?.getLatLng() ?? lastPos.current ?? map.current?.getCenter();
     ui.set({ form: c ? { coords: { lat: c.lat, lng: c.lng } } : {} });
   }
@@ -161,6 +200,12 @@ export default function MapView({ records, active, canAdd }: { records: Property
       </div>
 
       {gpsError && <div className="absolute bottom-4 left-3 z-[500] max-w-[55%] rounded-xl border bg-card px-3 py-2 text-xs text-muted-foreground">GPS: {gpsError}</div>}
+
+      {inspection && <section aria-label="Inspected location" className="absolute inset-x-3 bottom-3 z-[600] mx-auto max-w-md rounded-lg border bg-card p-4 text-card-foreground shadow-sm">
+        <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold text-verified">{resolving ? "Location inspection" : inspection.ward || "Ward unavailable"}</h2><p className="mt-1 text-xs text-muted-foreground">{inspection.lat.toFixed(4)}, {inspection.lng.toFixed(4)}</p></div><Button variant="ghost" size="icon" aria-label="Close location inspection" className="tap shrink-0" onClick={closeInspection}><X /></Button></div>
+        {resolving ? <p role="status" className="my-4 flex items-center gap-2 text-sm text-muted-foreground"><span className="h-2 w-2 shrink-0 rounded-full bg-verified motion-safe:animate-pulse" />Resolving Ward &amp; Address...</p> : <><dl className="my-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-xs text-muted-foreground">District</dt><dd className="break-words">{inspection.district || "Unavailable"}</dd></div><div><dt className="text-xs text-muted-foreground">Municipality</dt><dd className="break-words">{inspection.municipality || "Unavailable"}</dd></div></dl>{lookupError && <p role="status" className="mb-3 text-xs text-muted-foreground">{lookupError}</p>}</>}
+        {canAdd && <Button disabled={resolving} onClick={addHere} className="press tap bg-brand w-full whitespace-normal text-primary-foreground"><Plus />Add Record at Location</Button>}
+      </section>}
 
       {preview && (
         <div className="absolute inset-x-0 bottom-0 z-[600] rounded-t-2xl border-t bg-card p-4">
