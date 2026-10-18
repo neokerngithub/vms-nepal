@@ -49,6 +49,7 @@ export function RecordForm() {
       address: r.address, cadastral_sheet: r.cadastral_sheet, parcel_no: r.parcel_no, road_type: r.road_type,
       road_width_ft: r.road_width_ft?.toString() ?? "", market_rate: String(r.market_rate), rate_unit: r.rate_unit as UnitId, remarks: r.remarks,
     } : { ...empty, ...locationPrefill({ ...form.coords, ...form.location }) });
+    if (!r && !form.location?.ward) setTimeout(() => wardRef.current?.focus(), 150);
   }, [form]);
 
   if (!form) return null;
@@ -85,7 +86,7 @@ export function RecordForm() {
           <input className={field} inputMode="decimal" value={v.lng} onChange={set("lng")} placeholder="Longitude, e.g. 87.2718" />
           <input className={field} value={v.district} onChange={set("district")} placeholder="District, e.g. Sunsari" />
           <input className={field} value={v.municipality} onChange={set("municipality")} placeholder="Municipality, e.g. Dharan" />
-          <input className={field} value={v.ward} onChange={set("ward")} placeholder="Ward, e.g. 5" />
+          <input ref={wardRef} className={field} value={v.ward} onChange={set("ward")} placeholder="Ward, e.g. 5" />
           <input className={field} value={v.locality} onChange={set("locality")} placeholder="Locality, e.g. Bhanu Chowk" />
         </div>
         {form.record && <input className={field} value={v.address} onChange={set("address")} placeholder="Address, e.g. Near Clock Tower" />}
