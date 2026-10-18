@@ -9,6 +9,7 @@ import { formatRs } from "@/lib/format";
 import { UNITS, type UnitId } from "@/lib/land";
 import { UnitSelect } from "@/components/Converter";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
+import { locationPrefill } from "@/lib/map-location";
 
 const MiniMap = lazy(() => import("@/components/map/MiniMap"));
 const field = "tap w-full rounded-xl border bg-background px-3 placeholder:text-muted-foreground";
@@ -46,7 +47,7 @@ export function RecordForm() {
       lat: String(r.lat), lng: String(r.lng), district: r.district, municipality: r.municipality, ward: r.ward, locality: r.locality,
       address: r.address, cadastral_sheet: r.cadastral_sheet, parcel_no: r.parcel_no, road_type: r.road_type,
       road_width_ft: r.road_width_ft?.toString() ?? "", market_rate: String(r.market_rate), rate_unit: r.rate_unit as UnitId, remarks: r.remarks,
-    } : { ...empty, lat: form.coords?.lat.toFixed(6) ?? "", lng: form.coords?.lng.toFixed(6) ?? "" });
+    } : { ...empty, ...locationPrefill({ ...form.coords, ...form.location }) });
   }, [form]);
 
   if (!form) return null;
@@ -86,10 +87,10 @@ export function RecordForm() {
           <input className={field} value={v.ward} onChange={set("ward")} placeholder="Ward, e.g. 5" />
           <input className={field} value={v.locality} onChange={set("locality")} placeholder="Locality, e.g. Bhanu Chowk" />
         </div>
-        <input className={field} value={v.address} onChange={set("address")} placeholder="Address, e.g. Near Clock Tower" />
+        {form.record && <input className={field} value={v.address} onChange={set("address")} placeholder="Address, e.g. Near Clock Tower" />}
         <div className="grid grid-cols-2 gap-2">
           <input className={field} value={v.cadastral_sheet} onChange={set("cadastral_sheet")} placeholder="Map sheet, e.g. 102-1188" />
-          <input className={field} value={v.parcel_no} onChange={set("parcel_no")} placeholder="Parcel (Kitta) no." />
+          {form.record && <input className={field} value={v.parcel_no} onChange={set("parcel_no")} placeholder="Parcel (Kitta) no." />}
           <input className={field} value={v.road_type} onChange={set("road_type")} placeholder="Road type, e.g. Blacktop" />
           <input className={field} inputMode="decimal" value={v.road_width_ft} onChange={set("road_width_ft")} placeholder="Road width (ft)" />
           <input className={field} inputMode="decimal" value={v.market_rate} onChange={set("market_rate")} placeholder="Market rate (Rs.)" />
