@@ -54,6 +54,7 @@ export function RecordForm() {
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (!form) return;
     const lat = Number(v.lat), lng = Number(v.lng), rate = Number(v.market_rate);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || !v.lat || !v.lng) return setErr("Enter valid coordinates.");
     if (!(rate > 0)) return setErr("Enter a market rate.");
@@ -63,12 +64,14 @@ export function RecordForm() {
       cadastral_sheet: v.cadastral_sheet, parcel_no: v.parcel_no, road_type: v.road_type,
       road_width_ft: v.road_width_ft ? Number(v.road_width_ft) : null, market_rate: rate, rate_unit: v.rate_unit, remarks: v.remarks,
     };
-    const res = form!.record
-      ? await supabase.from("records").update(payload).eq("id", form!.record.id)
+    const res = form.record
+      ? await supabase.from("records").update(payload).eq("id", form.record.id)
       : await supabase.from("records").insert(payload);
     setBusy(false);
     if (res.error) return setErr(res.error.message);
     qc.invalidateQueries({ queryKey: recordsKey });
+    qc.invalidateQueries({ queryKey: ["admin-overview"] });
+    qc.invalidateQueries({ queryKey: ["admin-audit"] });
     ui.set({ form: null });
   }
 
@@ -139,8 +142,9 @@ export function ReportDialog() {
   if (!reportId) return null;
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!reportId) return;
     if (!isValidReport(text)) return setMsg(`Please describe the issue in at least ${REPORT_MIN} characters.`);
-    const { error } = await supabase.from("record_reports").insert({ record_id: reportId!, description: text.trim() });
+    const { error } = await supabase.from("record_reports").insert({ record_id: reportId, description: text.trim() });
     if (error) return setMsg(error.message);
     ui.set({ reportId: null });
   }

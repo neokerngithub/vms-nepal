@@ -37,7 +37,7 @@ function Modal({ title, description, onClose, children }: { title: string; descr
   </Dialog.Portal></Dialog.Root>;
 }
 
-function Section({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
+function Section({ title, count, children }: { title: string; count?: number | undefined; children: React.ReactNode }) {
   return <section className="space-y-4"><div className="flex items-center gap-3 border-b pb-3"><h2 className="text-lg font-semibold">{title}</h2>{count !== undefined && <span className="text-sm text-muted-foreground">{count}</span>}</div>{children}</section>;
 }
 const Empty = ({ children }: { children: React.ReactNode }) => <p className="py-8 text-center text-sm text-muted-foreground">{children}</p>;
