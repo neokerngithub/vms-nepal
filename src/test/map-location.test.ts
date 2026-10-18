@@ -12,6 +12,7 @@ describe("map location prefilling", () => {
   it("prefers an explicit ward over a locality and leaves missing data blank", () => {
     expect(parseNepalAddress({ suburb: "Bhanu Chowk", neighbourhood: "Ward 5" }).ward).toBe("Ward 5");
     expect(parseNepalAddress()).toEqual({ district: "", municipality: "", ward: "" });
+    expect(parseNepalAddress({ suburb: "Ganesh Chok" }).ward).toBe("");
   });
   it("prefills editable coordinates to exactly four decimals", () => {
     expect(locationPrefill({ lat: 26.452512, lng: 87.271812, district: "Sunsari", municipality: "Dharan", ward: "Ward 5" })).toEqual({ lat: "26.4525", lng: "87.2718", district: "Sunsari", municipality: "Dharan", ward: "Ward 5" });

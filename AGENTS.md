@@ -17,3 +17,4 @@
 - Administrative oversight uses authenticated database RPCs that validate `has_role` before returning private queues or executing destructive actions; permanent deletion is limited to the recycle bin.
 - Audit history is append-only for app users and written by database triggers, so actions from every application surface are retained after entity deletion.
 - Admin presentation and pure oversight calculations live outside route modules; leaf routes never import shared UI from other leaf routes to avoid route code-splitting errors.
+- Map inspection uses abortable browser-side reverse geocoding and shared pure address/prefill helpers; only explicit ward values populate Ward, preventing locality names from being mislabeled.

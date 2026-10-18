@@ -4,7 +4,7 @@ type ReverseAddress = Partial<Record<"county" | "state_district" | "city" | "tow
 
 export function parseNepalAddress(address: ReverseAddress = {}): LocationFields {
   const candidates = [address.suburb, address.neighbourhood, address.quarter].filter((v): v is string => !!v?.trim());
-  const ward = candidates.find((v) => /ward|वडा|^\d+$|^[०-९]+$/i.test(v)) ?? candidates[0] ?? "";
+  const ward = candidates.find((v) => /ward|वडा|^\d+$|^[०-९]+$/i.test(v)) ?? "";
   return { district: address.county || address.state_district || "", municipality: address.city || address.town || address.municipality || "", ward };
 }
 
