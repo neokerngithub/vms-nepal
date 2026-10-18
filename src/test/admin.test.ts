@@ -26,7 +26,7 @@ describe("admin oversight", () => {
   it("returns exactly five most recently updated records", () => {
     const rows = Array.from({ length: 7 }, (_, i) => record(String(i + 1)));
     expect(recentRecords(rows).map((r) => r.id)).toEqual(["7", "6", "5", "4", "3"]);
-    expect(rows[0].id).toBe("1");
+    expect(rows[0]?.id).toBe("1");
   });
   it("allows permanent deletion only for records already in the recycle bin", () => {
     expect(canPermanentlyDelete(record("1"))).toBe(false);
