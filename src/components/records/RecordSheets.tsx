@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +38,7 @@ export function RecordForm() {
   const [v, setV] = useState(empty);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const wardRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     if (!form) return;
