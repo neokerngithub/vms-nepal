@@ -1,3 +1,4 @@
-- [ ] Add protected administrative statistics, audit history, report resolution, and recycle-bin operations.
-- [ ] Build Dashboard and Moderation tabs, verification directory, and rate editing.
-- [ ] Test permissions, oversight calculations, and signed-in admin workflows.
+- [x] Add protected administrative statistics, audit history, report resolution, and recycle-bin operations.
+- [x] Build Dashboard and Moderation tabs, verification directory, and rate editing.
+- [x] Test oversight calculations and signed-out access; 18 tests pass.
+- [ ] Verify signed-in admin workflows — blocked until the user signs in with an administrator account in the preview.
