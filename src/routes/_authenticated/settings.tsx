@@ -55,8 +55,8 @@ function SettingsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-4 p-4">
-      <form onSubmit={save} className="space-y-4 rounded-2xl border bg-card p-5">
+    <div className="mx-auto max-w-xl space-y-3 px-4 py-2">
+      <form onSubmit={save} className="space-y-3 rounded-2xl border bg-card px-4 py-3">
         <div className="flex items-center gap-4">
           <Avatar url={p.avatar_url} name={p.full_name || me.user.email} size={64} />
           <label className="press tap inline-flex cursor-pointer items-center rounded-xl border px-4 text-sm font-medium">

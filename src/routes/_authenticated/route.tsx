@@ -61,7 +61,7 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b bg-background px-2">
+       <header className="sticky top-0 z-30 flex h-12 items-center justify-between border-b bg-background px-2">
         {isTab ? (
           <button aria-label="Open menu" className="tap press flex items-center justify-center rounded-xl" onClick={() => setDrawer(true)}><Menu /></button>
         ) : (
@@ -73,8 +73,8 @@ function Shell() {
         </button>
       </header>
 
-      <main className="flex-1 pb-20">
-        <section className={pathname === "/map" ? "fixed inset-x-0 bottom-16 top-16 z-0" : "hidden"}>
+       <main className="flex-1 pb-14">
+         <section className={pathname === "/map" ? "fixed inset-x-0 bottom-14 top-12 z-0" : "hidden"}>
           <Suspense fallback={<Placeholder title="Loading map" text="Fetching tiles…" />}>
             <MapView records={records} active={pathname === "/map"} canAdd={!!me?.isValuator} />
           </Suspense>
@@ -84,11 +84,11 @@ function Shell() {
         {!isTab && <Outlet />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-3 gap-2 border-t bg-card px-2 py-1.5">
+       <nav className="fixed inset-x-0 bottom-0 z-30 grid h-14 grid-cols-3 gap-2 border-t bg-card px-2 py-1">
         {tabs.map(({ to, label, icon: Icon }) => {
           const active = pathname === to;
           return (
-            <Link key={to} to={to} className={`press tap flex flex-col items-center justify-center rounded-xl py-1 text-xs font-medium ${active ? "bg-brand text-primary-foreground" : "text-muted-foreground"}`}>
+             <Link key={to} to={to} className={`press tap flex flex-col items-center justify-center rounded-lg text-[10px] font-medium ${active ? "bg-brand text-primary-foreground" : "text-muted-foreground"}`}>
               <Icon className="h-5 w-5" />{label}
             </Link>
           );
@@ -102,7 +102,7 @@ function Shell() {
       {profile && (
         <>
           <div className="fixed inset-0 z-40 bg-overlay" onClick={() => setProfile(false)} />
-          <div className="fixed right-3 top-16 z-50 w-72 rounded-2xl border bg-card p-5">
+           <div className="fixed right-3 top-12 z-50 w-72 rounded-2xl border bg-card p-5">
             <div className="flex items-center gap-3">
               <Avatar url={me?.profile?.avatar_url} name={name} size={48} />
               <div className="min-w-0">

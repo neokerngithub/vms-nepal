@@ -1,67 +1,60 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { ExternalLink, Minus, Plus, RotateCcw, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
-/** Full-height viewer: renders PDFs with pdf.js onto canvases; pan, pinch and +/-/reset zoom. */
+const PdfDocument = lazy(() => import("@/components/PdfDocument"));
+
+/** Browser-loaded PDF.js viewer with explicit alternatives for restricted documents. */
 export function DocViewer({ url, title, onClose }: { url: string; title: string; onClose: () => void }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<"loading" | "ok" | "fail">("loading");
+  const [failed, setFailed] = useState(false);
+  const [google, setGoogle] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const pdfjs = await import("pdfjs-dist");
-        const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
-        pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-        const doc = await pdfjs.getDocument({ url }).promise;
-        const el = box.current!;
-        el.innerHTML = "";
-        for (let i = 1; i <= doc.numPages && !cancelled; i++) {
-          const page = await doc.getPage(i);
-          const vp = page.getViewport({ scale: 2 });
-          const c = document.createElement("canvas");
-          c.width = vp.width; c.height = vp.height;
-          c.style.width = "100%"; c.style.marginBottom = "8px"; c.style.background = "white";
-          el.appendChild(c);
-          await page.render({ canvas: c, canvasContext: c.getContext("2d")!, viewport: vp }).promise;
-        }
-        if (!cancelled) setState("ok");
-      } catch {
-        if (!cancelled) setState("fail");
-      }
-    })();
-    return () => { cancelled = true; };
+    setHydrated(true);
+    setFailed(false);
+    setGoogle(false);
   }, [url]);
 
+  useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const escape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    document.addEventListener("keydown", escape);
+    return () => { document.body.style.overflow = previous; document.removeEventListener("keydown", escape); };
+  }, [onClose]);
+
   return (
-    <div className="fixed inset-0 z-[60] flex flex-col bg-background">
-      <TransformWrapper minScale={0.5} maxScale={6} doubleClick={{ mode: "zoomIn" }}>
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[60] flex flex-col bg-background">
+      <TransformWrapper key={url} minScale={0.5} maxScale={6} wheel={{ disabled: true }} doubleClick={{ mode: "zoomIn" }} panning={{ excluded: ["iframe"] }}>
         {({ zoomIn, zoomOut, resetTransform }) => (
           <>
-            <header className="flex h-16 items-center gap-1 border-b px-2">
-              <button aria-label="Close" onClick={onClose} className="tap press flex items-center justify-center rounded-xl"><X /></button>
-              <h2 className="min-w-0 flex-1 truncate font-semibold">{title}</h2>
-              <button aria-label="Zoom out" onClick={() => zoomOut()} className="tap press flex items-center justify-center rounded-xl"><Minus /></button>
-              <button aria-label="Zoom in" onClick={() => zoomIn()} className="tap press flex items-center justify-center rounded-xl"><Plus /></button>
-              <button aria-label="Reset zoom" onClick={() => resetTransform()} className="tap press flex items-center justify-center rounded-xl"><RotateCcw /></button>
+            <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2">
+              <Button variant="ghost" size="icon" aria-label="Close document" title="Close document" autoFocus onClick={onClose} className="tap press shrink-0"><X /></Button>
+              <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
             </header>
-            <div className="relative flex-1 overflow-hidden">
-              {state === "fail" ? (
-                <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center text-muted-foreground">
-                  <p>This document can't be shown inside the app.</p>
-                  <a href={url} target="_blank" rel="noreferrer" className="press tap inline-flex items-center gap-2 rounded-xl border px-4 font-medium text-foreground">
-                    <ExternalLink className="h-4 w-4" />Open in new tab
-                  </a>
+            <div className="flex shrink-0 items-center justify-between gap-1 border-b bg-card px-2 py-1">
+              <div className="flex gap-1">
+                <Button variant="ghost" size="icon" aria-label="Zoom out" title="Zoom out" disabled={google} onClick={() => zoomOut()} className="tap press"><Minus /></Button>
+                <Button variant="ghost" size="icon" aria-label="Zoom in" title="Zoom in" disabled={google} onClick={() => zoomIn()} className="tap press"><Plus /></Button>
+                <Button variant="ghost" size="icon" aria-label="Reset zoom" title="Reset zoom" disabled={google} onClick={() => resetTransform()} className="tap press"><RotateCcw /></Button>
+              </div>
+              <Button asChild className="tap press bg-brand text-primary-foreground px-3 text-xs"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink />{ /\.pdf(?:\?|$)/i.test(url) ? "Download PDF" : "Open Link" }</a></Button>
+            </div>
+            <div className="relative min-h-0 flex-1 overflow-auto overscroll-contain">
+              {failed ? <div className="flex h-full flex-col">
+                <div className="space-y-3 border-b p-4 text-center">
+                  <p role="status" className="text-sm text-muted-foreground">Inline preview is restricted or this link is not a PDF.</p>
+                  {!google && <><Button variant="outline" className="tap press" onClick={() => setGoogle(true)}>Try Google Docs Viewer</Button><p className="text-xs text-muted-foreground">This sends the document link to Google.</p></>}
+                  <Button asChild className="tap press bg-brand w-full text-primary-foreground"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink />Download PDF / Open Link</a></Button>
                 </div>
-              ) : (
-                <TransformComponent wrapperStyle={{ width: "100%", height: "100%" }} contentStyle={{ width: "100%" }}>
-                  <div className="w-full p-2">
-                    {state === "loading" && <p className="p-6 text-center text-muted-foreground">Loading document…</p>}
-                    <div ref={box} />
-                  </div>
-                </TransformComponent>
-              )}
+                {google && <iframe title={`${title} — Google Docs Viewer`} src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`} referrerPolicy="no-referrer" className="min-h-0 w-full flex-1 border-0" />}
+              </div> : <TransformComponent wrapperStyle={{ width: "100%", height: "auto" }} contentStyle={{ width: "100%" }}>
+                <div className="w-full p-2">
+                  {hydrated && <Suspense fallback={<p role="status" className="p-6 text-center text-muted-foreground">Loading document…</p>}><PdfDocument key={url} url={url} onError={() => setFailed(true)} /></Suspense>}
+                </div>
+              </TransformComponent>}
             </div>
           </>
         )}

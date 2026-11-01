@@ -66,7 +66,7 @@ export function Converter() {
   const total = sumRows(rows, terai);
 
   return (
-    <div className="mx-auto max-w-xl space-y-4 p-4">
+    <div className="mx-auto max-w-xl space-y-3 px-4 py-2">
       <div className="flex gap-2">
         <div className="grid flex-1 grid-cols-3 gap-1 rounded-xl border bg-card p-1">
           {(["convert", "combined", "arithmetic"] as Mode[]).map((m) => (
