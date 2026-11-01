@@ -43,7 +43,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
     if (!el.current || map.current) return;
     const m = L.map(el.current, { zoomControl: false, maxZoom: 19 }).setView([28.3949, 84.124], 7);
     m.attributionControl.setPrefix(false);
-    const sat = L.tileLayer(SAT, { maxZoom: 19, maxNativeZoom: 18, attribution: 'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics, and the GIS User Community' });
+    const sat = L.tileLayer(SAT, { maxZoom: 19, maxNativeZoom: 18, attribution: '<a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener noreferrer" title="Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community">Tiles © Esri and contributors</a>' });
     const osm = L.tileLayer(OSM, { maxZoom: 19, maxNativeZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>' });
     sat.addTo(m);
     layers.current = { sat, osm };
