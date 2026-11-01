@@ -1,9 +1,16 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { ExternalLink, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 const PdfDocument = lazy(() => import("@/components/PdfDocument"));
+
+class PdfBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() { return { failed: true }; }
+  componentDidCatch() { this.props.onError(); }
+  render() { return this.state.failed ? null : this.props.children; }
+}
 
 /** Browser-loaded PDF.js viewer with explicit alternatives for restricted documents. */
 export function DocViewer({ url, title, onClose }: { url: string; title: string; onClose: () => void }) {
@@ -52,7 +59,7 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
                 {google && <iframe title={`${title} — Google Docs Viewer`} src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`} referrerPolicy="no-referrer" className="min-h-0 w-full flex-1 border-0" />}
               </div> : <TransformComponent wrapperStyle={{ width: "100%", height: "auto" }} contentStyle={{ width: "100%" }}>
                 <div className="w-full p-2">
-                  {hydrated && <Suspense fallback={<p role="status" className="p-6 text-center text-muted-foreground">Loading document…</p>}><PdfDocument key={url} url={url} onError={() => setFailed(true)} /></Suspense>}
+                  {hydrated && <PdfBoundary key={url} onError={() => setFailed(true)}><Suspense fallback={<p role="status" className="p-6 text-center text-muted-foreground">Loading document…</p>}><PdfDocument url={url} onError={() => setFailed(true)} /></Suspense></PdfBoundary>}
                 </div>
               </TransformComponent>}
             </div>
