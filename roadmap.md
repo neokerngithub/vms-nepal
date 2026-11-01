@@ -2,5 +2,7 @@
 - [x] Build Dashboard and Moderation tabs, verification directory, and rate editing.
 - [x] Test oversight calculations and signed-out access; 18 tests pass.
 - [ ] Verify signed-in admin workflows — blocked until the user signs in with an administrator account in the preview.
+- [ ] Repair inline PDF viewing and verify rendering and restricted-link fallback.
+- [ ] Compact shared navigation and main-page spacing; replace map branding with source credits.
 - [x] Add map-click ward inspection and editable record location prefilling; remove Address and Parcel inputs from Add Record.
 - [x] Test ward parsing, coordinate precision, and signed-in map-to-form flow; 11 tests pass, live lookup and editable prefill verified.
