@@ -22,7 +22,7 @@ export default function PdfDocument({ url, onError }: { url: string; onError: ()
 
   return (
     <div ref={container} className="w-full space-y-2">
-      <Document file={url} onLoadSuccess={({ numPages }) => setPages(numPages)} onLoadError={onError} onSourceError={onError}
+      <Document file={url} suspense={false} onLoadSuccess={({ numPages }) => setPages(numPages)} onLoadError={onError} onSourceError={onError}
         loading={<p role="status" className="p-6 text-center text-muted-foreground">Loading document…</p>}
         error={<p role="status" className="p-6 text-center text-muted-foreground">Opening alternative viewing options…</p>}>
         {width > 0 && Array.from({ length: pages }, (_, i) => (
