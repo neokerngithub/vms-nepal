@@ -33,7 +33,7 @@ function RatesPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-4 p-4">
+    <div className="mx-auto max-w-xl space-y-3 px-4 py-2">
       <div className="grid grid-cols-2 gap-2">
         <select aria-label="District / Office" className={field} value={office} onChange={(e) => setOffice(e.target.value)}>
           <option value="">All districts / offices</option>
