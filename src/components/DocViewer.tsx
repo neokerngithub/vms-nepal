@@ -6,10 +6,10 @@ import { Button } from "@/components/ui/button";
 const PdfDocument = lazy(() => import("@/components/PdfDocument"));
 
 class PdfBoundary extends Component<{ children: ReactNode; onError: () => void }, { failed: boolean }> {
-  state = { failed: false };
+  override state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  componentDidCatch() { this.props.onError(); }
-  render() { return this.state.failed ? null : this.props.children; }
+  override componentDidCatch() { this.props.onError(); }
+  override render() { return this.state.failed ? null : this.props.children; }
 }
 
 /** Browser-loaded PDF.js viewer with explicit alternatives for restricted documents. */
