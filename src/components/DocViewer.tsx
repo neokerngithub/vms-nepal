@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { ExternalLink, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { driveEmbed } from "@/lib/drive";
 
 const PdfDocument = lazy(() => import("@/components/PdfDocument"));
 
@@ -17,6 +18,7 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
   const [failed, setFailed] = useState(false);
   const [google, setGoogle] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const drive = driveEmbed(url);
 
   useEffect(() => {
     setHydrated(true);
@@ -47,10 +49,15 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
                 <Button variant="ghost" size="icon" aria-label="Zoom in" title="Zoom in" disabled={google} onClick={() => zoomIn()} className="tap press"><Plus /></Button>
                 <Button variant="ghost" size="icon" aria-label="Reset zoom" title="Reset zoom" disabled={google} onClick={() => resetTransform()} className="tap press"><RotateCcw /></Button>
               </div>
-              <Button asChild className="tap press bg-brand text-primary-foreground px-3 text-xs"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink />{ /\.pdf(?:\?|$)/i.test(url) ? "Download PDF" : "Open Link" }</a></Button>
+              <Button asChild className="tap press bg-brand text-primary-foreground px-3 text-xs"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink />{drive ? "Open in Google Drive" : /\.pdf(?:\?|$)/i.test(url) ? "Download PDF" : "Open Link"}</a></Button>
             </div>
             <div className="relative min-h-0 flex-1 overflow-auto overscroll-contain">
-              {failed ? <div className="flex h-full flex-col">
+              {drive ? <TransformComponent wrapperStyle={{ width: "100%", height: "100%" }} contentStyle={{ width: "100%", height: "100%" }}>
+                <div className="flex h-full w-full flex-col">
+                  <iframe title={`${title} — Google Drive`} src={drive.embedUrl} allow="autoplay" referrerPolicy="no-referrer" className="min-h-[70vh] w-full flex-1 border-0 bg-card" />
+                  <p className="p-2 text-center text-xs text-muted-foreground">If Google asks you to sign in, the file must be shared as "Anyone with the link can view".</p>
+                </div>
+              </TransformComponent> : failed ? <div className="flex h-full flex-col">
                 <div className="space-y-3 border-b p-4 text-center">
                   <p role="status" className="text-sm text-muted-foreground">Inline preview is restricted or this link is not a PDF.</p>
                   {!google && <><Button variant="outline" className="tap press" onClick={() => setGoogle(true)}>Try Google Docs Viewer</Button><p className="text-xs text-muted-foreground">This sends the document link to Google.</p></>}

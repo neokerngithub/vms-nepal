@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { DEFAULT_FISCAL_YEAR, FISCAL_YEARS, isDuplicateRate, rateDocUrl, ratesKey, useRates, type GovRate } from "@/lib/rates";
 import { DocViewer } from "@/components/DocViewer";
+import { driveEmbed } from "@/lib/drive";
 
 export const Route = createFileRoute("/_authenticated/rates")({
   head: () => ({ meta: [{ title: "Government Rates Library — VMS" }, { name: "description", content: "District government land valuation rates by fiscal year" }, { property: "og:title", content: "Government Rates Library — VMS" }, { property: "og:description", content: "District government land valuation rates by fiscal year" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -73,7 +74,7 @@ export function RateRow({ r, onOpen, status }: { r: GovRate; onOpen: () => void;
       <Icon className="h-5 w-5 shrink-0 text-verified" />
       <div className="min-w-0 flex-1">
         <div className="truncate font-semibold">{r.district_office}</div>
-        <div className="text-sm text-muted-foreground">FY {r.fiscal_year}</div>
+        <div className="text-sm text-muted-foreground">FY {r.fiscal_year}{r.source_type === "link" && driveEmbed(r.url) ? " · Google Drive" : ""}</div>
       </div>
       {status && <span className={`rounded-full px-2 py-1 text-xs ${r.approval_status === "rejected" ? "text-destructive" : r.approval_status === "approved" ? "text-verified" : "text-muted-foreground"} bg-secondary`}>{statusLabel[r.approval_status]}</span>}
     </button>
