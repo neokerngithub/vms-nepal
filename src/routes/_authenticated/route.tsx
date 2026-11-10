@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Calculator, ChevronRight, Landmark, LogOut, Map, Repeat, Settings, Shield, List } from "lucide-react";
+import { ArrowLeft, Calculator, ChevronRight, Landmark, LogOut, Map, Repeat, Settings, Shield, List, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { Placeholder } from "@/components/Placeholder";
@@ -60,7 +60,7 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b bg-background px-2">
+      <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-border/50 bg-background/75 px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         {isTab ? (
           <span className="px-2 font-display text-base font-bold text-brand">VMS</span>
         ) : (
@@ -69,8 +69,8 @@ function Shell() {
         <h1 className="text-lg font-semibold">{titles[pathname] ?? "VMS"}</h1>
       </header>
 
-       <main className="flex-1 pb-16">
-         <section className={pathname === "/map" ? "fixed inset-x-0 bottom-16 top-12 z-0" : "hidden"}>
+       <main className="flex-1 pb-24">
+         <section className={pathname === "/map" ? "fixed inset-0 z-0" : "hidden"}>
           <Suspense fallback={<Placeholder title="Loading map" text="Fetching tiles…" />}>
             <MapView records={records} active={pathname === "/map"} canAdd={!!me?.isValuator} />
           </Suspense>
@@ -80,19 +80,19 @@ function Shell() {
         {!isTab && <Outlet />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-30 grid h-16 grid-cols-4 border-t bg-card px-1">
-        {tabs.map(({ to, label, icon: Icon }) => {
-          const active = pathname === to && !sheet;
-          return (
-            <Link key={to} to={to} className="press tap flex flex-col items-center justify-center gap-1 text-[10px] font-medium">
-              <span className={`flex h-8 w-14 items-center justify-center rounded-full ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}><Icon className="h-5 w-5" /></span>
-              <span className={active ? "text-foreground" : "text-muted-foreground"}>{label}</span>
-            </Link>
-          );
-        })}
-        <button aria-label="Account and menu" onClick={() => setSheet(true)} className="press tap flex flex-col items-center justify-center gap-1 text-[10px] font-medium">
-          <span className={`flex h-8 w-14 items-center justify-center rounded-full ${sheet || !isTab ? "bg-primary" : ""}`}><Avatar url={me?.profile?.avatar_url} name={name} size={24} /></span>
-          <span className={sheet || !isTab ? "text-foreground" : "text-muted-foreground"}>Menu</span>
+      <nav className="fixed inset-x-0 z-[60] mx-auto flex max-w-lg items-center gap-2 px-3" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+        <div className="grid h-14 flex-1 grid-cols-3 rounded-full border bg-card p-1 shadow-lg">
+          {tabs.map(({ to, label, icon: Icon }) => {
+            const active = pathname === to && !sheet;
+            return (
+              <Link key={to} to={to} onClick={() => setSheet(false)} className={`press flex flex-col items-center justify-center rounded-full text-[10px] font-medium ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+                <Icon className="h-5 w-5" /><span>{label}</span>
+              </Link>
+            );
+          })}
+        </div>
+        <button aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => setSheet((s) => !s)} className={`press flex h-14 w-14 shrink-0 items-center justify-center rounded-full border shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card" : "bg-card"}`}>
+          {sheet ? <X className="h-6 w-6" /> : <Avatar url={me?.profile?.avatar_url} name={name} size={40} />}
         </button>
       </nav>
 
@@ -103,8 +103,7 @@ function Shell() {
       {sheet && (
         <>
           <div className="fixed inset-0 z-40 bg-overlay" onClick={() => setSheet(false)} />
-          <div role="dialog" aria-label="Account and menu" className="sheet-up fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[85vh] max-w-lg overflow-y-auto rounded-t-3xl border-t bg-card px-4 pb-6 pt-2">
-            <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-muted-foreground/40" />
+          <div role="dialog" aria-label="Account and menu" className="sheet-up fixed inset-x-3 z-50 mx-auto max-h-[70vh] max-w-md overflow-y-auto rounded-3xl border bg-card p-4 shadow-xl" style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.25rem)" }}>
             <div className="flex items-center gap-3 rounded-2xl bg-secondary p-3">
               <Avatar url={me?.profile?.avatar_url} name={name} size={48} />
               <div className="min-w-0 flex-1">
