@@ -193,23 +193,23 @@ export default function MapView({ records, active, canAdd }: { records: Property
         <Layers className="h-4 w-4" />{base === "sat" ? "Standard" : "Satellite"}
       </button>
 
-      <div className="absolute bottom-4 right-3 z-[500] flex flex-col items-end gap-3">
+      <div className="absolute bottom-24 right-3 z-[500] flex flex-col items-end gap-3">
         <button aria-label="Current location" onClick={recenter} className="press flex h-12 w-12 items-center justify-center rounded-full border bg-card"><Crosshair className="h-5 w-5 text-verified" /></button>
         {canAdd && (
           <button onClick={addHere} className="press bg-brand shadow-glow flex h-12 items-center gap-2 rounded-full px-5 font-semibold text-primary-foreground"><Plus className="h-5 w-5" />Add Record</button>
         )}
       </div>
 
-      {gpsError && <div className="absolute bottom-4 left-3 z-[500] max-w-[55%] rounded-xl border bg-card px-3 py-2 text-xs text-muted-foreground">GPS: {gpsError}</div>}
+      {gpsError && <div className="absolute bottom-24 left-3 z-[500] max-w-[55%] rounded-xl border bg-card px-3 py-2 text-xs text-muted-foreground">GPS: {gpsError}</div>}
 
-      {inspection && <section aria-label="Inspected location" className="absolute inset-x-3 bottom-3 z-[600] mx-auto max-w-md rounded-lg border bg-card p-4 text-card-foreground shadow-sm">
+      {inspection && <section aria-label="Inspected location" className="absolute inset-x-3 bottom-24 z-[600] mx-auto max-w-md rounded-lg border bg-card p-4 text-card-foreground shadow-sm">
         <div className="flex items-start justify-between gap-3"><div>{resolving ? <h2 className="font-semibold text-verified">Location inspection</h2> : inspection.ward ? <h2 className="font-semibold text-verified">{inspection.ward}</h2> : <h2 className="inline-flex items-center rounded-full border border-dashed px-2.5 py-0.5 text-sm font-medium text-muted-foreground">Ward --</h2>}<p className="mt-1 text-xs text-muted-foreground">{inspection.lat.toFixed(4)}, {inspection.lng.toFixed(4)}</p></div><Button variant="ghost" size="icon" aria-label="Close location inspection" className="tap shrink-0" onClick={closeInspection}><X /></Button></div>
         {resolving ? <p role="status" className="my-4 flex items-center gap-2 text-sm text-muted-foreground"><span className="h-2 w-2 shrink-0 rounded-full bg-verified motion-safe:animate-pulse" />Resolving Ward &amp; Address...</p> : <><dl className="my-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-xs text-muted-foreground">District</dt><dd className="break-words">{inspection.district || "Unavailable"}</dd></div><div><dt className="text-xs text-muted-foreground">Municipality</dt><dd className="break-words">{inspection.municipality || "Unavailable"}</dd></div></dl>{lookupError && <p role="status" className="mb-3 text-xs text-muted-foreground">{lookupError}</p>}</>}
         {canAdd && <Button disabled={resolving} onClick={addHere} className="press tap bg-brand w-full whitespace-normal text-primary-foreground"><Plus />Add Record at Location</Button>}
       </section>}
 
       {preview && (
-        <div className="absolute inset-x-0 bottom-0 z-[600] rounded-t-2xl border-t bg-card p-4">
+        <div className="absolute inset-x-0 bottom-20 z-[600] rounded-t-2xl border-t bg-card p-4">
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0">
               <div className="text-xl font-bold text-verified">{formatRs(Number(preview.market_rate))} <span className="text-sm font-normal text-muted-foreground">/ {unitLabel(preview.rate_unit)}</span></div>
