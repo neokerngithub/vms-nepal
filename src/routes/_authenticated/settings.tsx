@@ -32,8 +32,10 @@ function SettingsPage() {
   if (!me || !p) return null;
 
   async function uploadAvatar(file: File) {
-    const path = `${me!.user.id}/avatar-${Date.now()}`;
-    const up = await supabase.storage.from("avatars").upload(path, file, { upsert: true });
+    const path = `${me!.user.id}/avatar-${Date.now()}.jpg`;
+    let blob: Blob;
+    try { blob = await compressAvatar(file); } catch { return setNote("Could not read that image."); }
+    const up = await supabase.storage.from("avatars").upload(path, blob, { upsert: true, contentType: "image/jpeg" });
     if (up.error) return setNote(up.error.message);
     const { data } = await supabase.storage.from("avatars").createSignedUrl(path, 60 * 60 * 24 * 365);
     await supabase.from("profiles").update({ avatar_url: data?.signedUrl ?? null }).eq("id", me!.user.id);
