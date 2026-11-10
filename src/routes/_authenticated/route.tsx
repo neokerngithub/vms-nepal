@@ -60,7 +60,7 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-border/50 bg-background/75 px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-border/40 bg-background/70 backdrop-blur-md px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         {isTab ? (
           <span className="px-2 font-display text-base font-bold text-brand">VMS</span>
         ) : (
@@ -81,7 +81,7 @@ function Shell() {
       </main>
 
       <nav className="fixed inset-x-0 z-[60] mx-auto flex max-w-lg items-center gap-2 px-3" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-        <div className="grid h-14 flex-1 grid-cols-3 rounded-full border bg-card p-1 shadow-lg">
+        <div className="grid h-14 flex-1 grid-cols-3 rounded-full border border-border/60 bg-card/75 backdrop-blur-lg p-1 shadow-lg">
           {tabs.map(({ to, label, icon: Icon }) => {
             const active = pathname === to && !sheet;
             return (
@@ -91,7 +91,7 @@ function Shell() {
             );
           })}
         </div>
-        <button aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => setSheet((s) => !s)} className={`press flex h-14 w-14 shrink-0 items-center justify-center rounded-full border shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card" : "bg-card"}`}>
+        <button aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => setSheet((s) => !s)} className={`press flex h-14 w-14 shrink-0 items-center justify-center rounded-full border shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card/75 backdrop-blur-lg" : "bg-card/75 backdrop-blur-lg"}`}>
           {sheet ? <X className="h-6 w-6" /> : <Avatar url={me?.profile?.avatar_url} name={name} size={40} />}
         </button>
       </nav>
@@ -103,7 +103,7 @@ function Shell() {
       {sheet && (
         <>
           <div className="fixed inset-0 z-40 bg-overlay" onClick={() => setSheet(false)} />
-          <div role="dialog" aria-label="Account and menu" className="sheet-up fixed inset-x-3 z-50 mx-auto max-h-[70vh] max-w-md overflow-y-auto rounded-3xl border bg-card p-4 shadow-xl" style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.25rem)" }}>
+          <div role="dialog" aria-label="Account and menu" className="sheet-up fixed inset-x-3 z-50 mx-auto max-h-[70vh] max-w-md overflow-y-auto rounded-3xl border border-border/60 bg-card/90 backdrop-blur-xl p-4 shadow-xl" style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.25rem)" }}>
             <div className="flex items-center gap-3 rounded-2xl bg-secondary p-3">
               <Avatar url={me?.profile?.avatar_url} name={name} size={48} />
               <div className="min-w-0 flex-1">
