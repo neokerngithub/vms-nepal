@@ -31,7 +31,7 @@ const LEGAL: Record<string, { title: string; body: string[] }> = {
     body: [
       "VMS Nepal helps engineers and valuators convert land units, calculate fair market and distress values, record field rates on a map, and share government rate documents.",
       "Built for NEC and DEAN professionals alike, with equal recognition for both.",
-      "Version 1.5.0 (Build 2026.10).",
+
     ],
   },
 };

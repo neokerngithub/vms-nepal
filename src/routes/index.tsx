@@ -52,7 +52,6 @@ function Index() {
       <Link to="/auth" className="bg-brand press tap mt-10 inline-flex w-full items-center justify-center rounded-xl px-6 py-3 font-semibold text-primary-foreground">
         Sign in to continue
       </Link>
-      <p className="mt-auto pt-12 text-xs text-muted-foreground">VMS v1.5.0 (Build 2026.10)</p>
     </main>
   );
 }
