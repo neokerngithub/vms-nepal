@@ -36,43 +36,41 @@
   --color-overlay: var(--overlay);
 }
 
-/* Midnight Emerald & Slate */
+/* Solid Black, White & Royal Blue */
 :root {
-  --radius: 0.75rem;
-  --background: #0b0e14;
-  --foreground: #f0f6fc;
-  --card: #161b22;
-  --card-foreground: #f0f6fc;
-  --popover: #161b22;
-  --popover-foreground: #f0f6fc;
-  --primary: #059669;
-  --primary-foreground: #f0f6fc;
-  --secondary: #21262d;
-  --secondary-foreground: #f0f6fc;
-  --muted: #21262d;
-  --muted-foreground: #8b949e;
-  --accent: #21262d;
-  --accent-foreground: #f0f6fc;
+  --radius: 1rem;
+  --background: #000000;
+  --foreground: #ffffff;
+  --card: #121212;
+  --card-foreground: #ffffff;
+  --popover: #121212;
+  --popover-foreground: #ffffff;
+  --primary: #004aad;
+  --primary-foreground: #ffffff;
+  --secondary: #1e1e1e;
+  --secondary-foreground: #ffffff;
+  --muted: #1e1e1e;
+  --muted-foreground: #a1a1aa;
+  --accent: #1e1e1e;
+  --accent-foreground: #ffffff;
   --destructive: oklch(0.63 0.2 25);
-  --destructive-foreground: #f0f6fc;
-  --border: #21262d;
-  --input: #21262d;
-  --ring: #10b981;
+  --destructive-foreground: #ffffff;
+  --border: #2a2a2a;
+  --input: #2a2a2a;
+  --ring: #004aad;
   --verified: #10b981;
-  --brand-cyan: #0ea5e9;
+  --brand-cyan: #004aad;
+  --brand-tint: #003a87;
   --overlay: rgb(0 0 0 / 0.6);
-  --gradient-brand: linear-gradient(135deg, #059669 0%, #0ea5e9 100%);
-  --shadow-glow: 0 0 40px -6px rgb(16 185 129 / 0.55), 0 0 80px -20px rgb(14 165 233 / 0.5);
+  --gradient-brand: none;
+  --shadow-glow: none;
 }
 
 @utility bg-brand {
-  background-image: var(--gradient-brand);
+  background-color: var(--primary);
 }
 @utility text-brand {
-  background-image: var(--gradient-brand);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--primary);
 }
 @utility shadow-glow {
   box-shadow: var(--shadow-glow);
@@ -104,7 +102,7 @@
 
 /* Map pins */
 .vms-pin {
-  background-image: var(--gradient-brand);
+  background: var(--primary);
   border: 2px solid var(--foreground);
   border-radius: 50% 50% 50% 0;
   transform: rotate(-45deg);
@@ -125,19 +123,19 @@
 
 /* Light theme (App Preferences) */
 html.light {
-  --background: #f6f8fa;
-  --foreground: #0b0e14;
-  --card: #ffffff;
-  --card-foreground: #0b0e14;
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #f5f7fa;
+  --card-foreground: #000000;
   --popover: #ffffff;
-  --popover-foreground: #0b0e14;
+  --popover-foreground: #000000;
   --primary-foreground: #ffffff;
-  --secondary: #eaeef2;
-  --secondary-foreground: #0b0e14;
-  --muted: #eaeef2;
-  --muted-foreground: #57606a;
-  --accent: #eaeef2;
-  --accent-foreground: #0b0e14;
-  --border: #d0d7de;
-  --input: #d0d7de;
+  --secondary: #e8edf5;
+  --secondary-foreground: #000000;
+  --muted: #eef1f5;
+  --muted-foreground: #52525b;
+  --accent: #e8edf5;
+  --accent-foreground: #000000;
+  --border: #dde3ea;
+  --input: #dde3ea;
 }
