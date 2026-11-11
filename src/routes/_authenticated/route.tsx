@@ -60,7 +60,7 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-border/40 bg-background/70 backdrop-blur-md px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-border/30 bg-background/40 backdrop-blur-xl backdrop-saturate-150 px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         {isTab ? (
           <span className="px-2 font-display text-base font-bold text-brand">VMS</span>
         ) : (
@@ -70,7 +70,7 @@ function Shell() {
       </header>
 
        <main className="flex-1 pb-24">
-         <section className={pathname === "/map" ? "fixed inset-x-0 bottom-0 top-12 z-0" : "hidden"}>
+         <section className={pathname === "/map" ? "fixed inset-0 z-0" : "hidden"}>
           <Suspense fallback={<Placeholder title="Loading map" text="Fetching tiles…" />}>
             <MapView records={records} active={pathname === "/map"} canAdd={!!me?.isValuator} />
           </Suspense>
@@ -91,8 +91,8 @@ function Shell() {
             );
           })}
         </div>
-        <button aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => setSheet((s) => !s)} className={`press flex h-14 w-14 shrink-0 items-center justify-center rounded-full border shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card/75 backdrop-blur-lg" : "bg-card/75 backdrop-blur-lg"}`}>
-          {sheet ? <X className="h-6 w-6" /> : <Avatar url={me?.profile?.avatar_url} name={name} size={40} />}
+        <button aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => setSheet((s) => !s)} className={`press flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0 shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card/75 backdrop-blur-lg" : "bg-card/75 backdrop-blur-lg"}`}>
+          {sheet ? <X className="h-6 w-6" /> : <Avatar url={me?.profile?.avatar_url} name={name} size={56} />}
         </button>
       </nav>
 
