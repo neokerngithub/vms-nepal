@@ -150,7 +150,7 @@ html.light {
 
 .leaflet-control-attribution { display: none !important; }
 
-@keyframes tab-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@utility tab-in { animation: tab-in 180ms ease-out; }
+@keyframes tab-in { from { opacity: 0.6; } to { opacity: 1; } }
+@utility tab-in { animation: tab-in 120ms ease-out; }
 html { -webkit-tap-highlight-color: transparent; }
 @media (prefers-reduced-motion: reduce) { .tab-in, .sheet-up { animation: none !important; } }
