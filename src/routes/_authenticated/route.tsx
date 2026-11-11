@@ -70,14 +70,14 @@ function Shell() {
       </header>
 
        <main className="flex-1 pb-24">
-         <section className={pathname === "/map" ? "fixed inset-0 z-0" : "hidden"}>
+         <section className={pathname === "/map" ? "tab-in fixed inset-0 z-0" : "hidden"}>
           <Suspense fallback={<Placeholder title="Loading map" text="Fetching tiles…" />}>
             <MapView records={records} active={pathname === "/map"} canAdd={!!me?.isValuator} />
           </Suspense>
         </section>
-        <section className={pathname === "/records" ? "" : "hidden"}><RecordsList /></section>
-        <section className={pathname === "/converter" ? "" : "hidden"}><Converter /></section>
-        {!isTab && <Outlet />}
+        <section className={pathname === "/records" ? "tab-in" : "hidden"}><RecordsList /></section>
+        <section className={pathname === "/converter" ? "tab-in" : "hidden"}><Converter /></section>
+        {!isTab && <div key={pathname} className="tab-in"><Outlet /></div>}
       </main>
 
       <nav className="fixed inset-x-0 z-[60] mx-auto flex max-w-lg items-center gap-2 px-3" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
@@ -85,7 +85,7 @@ function Shell() {
           {tabs.map(({ to, label, icon: Icon }) => {
             const active = pathname === to && !sheet;
             return (
-              <Link key={to} to={to} onClick={() => setSheet(false)} className={`press flex flex-col items-center justify-center rounded-full text-[10px] font-medium ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+              <Link key={to} to={to} onClick={() => setSheet(false)} className={`press flex flex-col items-center justify-center rounded-full transition-colors duration-200 text-[10px] font-medium ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
                 <Icon className="h-5 w-5" /><span>{label}</span>
               </Link>
             );
