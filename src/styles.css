@@ -101,7 +101,12 @@
 }
 
 /* Map pins */
+.vms-pin-wrap { background: transparent; border: 0; }
 .vms-pin {
+  display: block;
+  width: 24px;
+  height: 24px;
+  box-sizing: border-box;
   background: var(--primary);
   border: 2px solid var(--foreground);
   border-radius: 50% 50% 50% 0;
@@ -144,3 +149,8 @@ html.light {
 @utility sheet-up { animation: sheet-up 200ms ease-out; }
 
 .leaflet-control-attribution { display: none !important; }
+
+@keyframes tab-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@utility tab-in { animation: tab-in 180ms ease-out; }
+html { -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: reduce) { .tab-in, .sheet-up { animation: none !important; } }

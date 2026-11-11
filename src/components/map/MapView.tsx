@@ -11,8 +11,8 @@ import { reverseLocation, type InspectedLocation } from "@/lib/map-location";
 
 const SAT = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const OSM = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
-const pinIcon = L.divIcon({ className: "vms-pin", iconSize: [22, 22], iconAnchor: [11, 22] });
-const tempIcon = L.divIcon({ className: "vms-pin vms-pin-temp", iconSize: [22, 22], iconAnchor: [11, 22] });
+const pinIcon = L.divIcon({ className: "vms-pin-wrap", html: '<span class="vms-pin"></span>', iconSize: [24, 24], iconAnchor: [12, 30] });
+const tempIcon = L.divIcon({ className: "vms-pin-wrap", html: '<span class="vms-pin vms-pin-temp"></span>', iconSize: [24, 24], iconAnchor: [12, 30] });
 const meIcon = L.divIcon({ className: "vms-me", iconSize: [18, 18], iconAnchor: [9, 9] });
 
 type Hit = { label: string; lat: number; lng: number };

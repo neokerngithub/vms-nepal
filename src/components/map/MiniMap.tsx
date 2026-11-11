@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-const icon = L.divIcon({ className: "vms-pin", iconSize: [22, 22], iconAnchor: [11, 22] });
+const icon = L.divIcon({ className: "vms-pin-wrap", html: '<span class="vms-pin"></span>', iconSize: [24, 24], iconAnchor: [12, 30] });
 
 /** Interactive mini-map locked to one property's coordinates. */
 export default function MiniMap({ lat, lng }: { lat: number; lng: number }) {
