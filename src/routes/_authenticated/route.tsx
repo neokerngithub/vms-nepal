@@ -70,7 +70,7 @@ function Shell() {
       </header>
 
        <main className="flex-1 pb-24">
-         <section className={pathname === "/map" ? "tab-in fixed inset-0 z-0" : "hidden"}>
+         <section className={pathname === "/map" ? "fixed inset-0 z-0" : "hidden"}>
           <Suspense fallback={<Placeholder title="Loading map" text="Fetching tiles…" />}>
             <MapView records={records} active={pathname === "/map"} canAdd={!!me?.isValuator} />
           </Suspense>
