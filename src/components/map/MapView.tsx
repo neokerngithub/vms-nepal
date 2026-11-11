@@ -42,8 +42,8 @@ export default function MapView({ records, active, canAdd }: { records: Property
   useEffect(() => {
     if (!el.current || map.current) return;
     const m = L.map(el.current, { zoomControl: false, attributionControl: false, maxZoom: 19 }).setView([28.3949, 84.124], 7);
-    const sat = L.tileLayer(SAT, { maxZoom: 19, maxNativeZoom: 18, attribution: '<a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener noreferrer" title="Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community">Tiles © Esri and contributors</a>' });
-    const osm = L.tileLayer(OSM, { maxZoom: 19, maxNativeZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>' });
+    const sat = L.tileLayer(SAT, { maxZoom: 19, maxNativeZoom: 18 });
+    const osm = L.tileLayer(OSM, { maxZoom: 19, maxNativeZoom: 18 });
     sat.addTo(m);
     layers.current = { sat, osm };
     pins.current = L.layerGroup().addTo(m);
@@ -56,6 +56,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
     if (navigator.geolocation) {
       const id = navigator.geolocation.watchPosition(
         (p) => {
+          setGpsError(null);
           const ll = L.latLng(p.coords.latitude, p.coords.longitude);
           lastPos.current = ll;
           if (!me.current) me.current = L.marker(ll, { icon: meIcon, interactive: false }).addTo(m);
@@ -152,7 +153,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
   function recenter() {
     if (lastPos.current) map.current?.flyTo(lastPos.current, 18);
     else navigator.geolocation?.getCurrentPosition(
-      (p) => map.current?.flyTo([p.coords.latitude, p.coords.longitude], 18),
+      (p) => { setGpsError(null); const ll = L.latLng(p.coords.latitude, p.coords.longitude); lastPos.current = ll; if (map.current) { if (!me.current) me.current = L.marker(ll, { icon: meIcon, interactive: false }).addTo(map.current); else me.current.setLatLng(ll); map.current.flyTo(ll, 18); } },
       (err) => setGpsError(err.message), { enableHighAccuracy: true },
     );
   }
@@ -174,7 +175,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
       <div ref={el} className="h-full w-full" />
 
       <div className="absolute inset-x-3 top-[3.75rem] z-[500] mx-auto max-w-md">
-        <div className="flex items-center gap-2 rounded-xl border bg-card px-3">
+        <div className="flex items-center gap-2 rounded-xl border border-border/60 bg-card/75 backdrop-blur-lg shadow-lg px-3">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search place or 26.4525, 87.2718" className="tap w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
           {q && <button aria-label="Clear search" onClick={() => { setQ(""); setHits([]); }} className="tap flex items-center justify-center"><X className="h-4 w-4" /></button>}
@@ -188,18 +189,16 @@ export default function MapView({ records, active, canAdd }: { records: Property
         )}
       </div>
 
-      <button aria-label="Toggle basemap" onClick={() => setBase((b) => (b === "sat" ? "osm" : "sat"))} className="press tap absolute right-3 top-[7.5rem] z-[500] flex items-center justify-center gap-1 rounded-xl border bg-card px-3 text-xs font-medium">
+      <button aria-label="Toggle basemap" onClick={() => setBase((b) => (b === "sat" ? "osm" : "sat"))} className="press tap absolute right-3 top-[7.5rem] z-[500] flex items-center justify-center gap-1 rounded-xl border border-border/60 bg-card/75 backdrop-blur-lg shadow-lg px-3 text-xs font-medium">
         <Layers className="h-4 w-4" />{base === "sat" ? "Standard" : "Satellite"}
       </button>
 
       <div className="absolute bottom-24 right-3 z-[500] flex flex-col items-end gap-3">
-        <button aria-label="Current location" onClick={recenter} className="press flex h-12 w-12 items-center justify-center rounded-full border bg-card"><Crosshair className="h-5 w-5 text-verified" /></button>
+        <button aria-label="Current location" onClick={recenter} className={`press flex h-12 w-12 items-center justify-center rounded-full border border-border/60 bg-card/75 backdrop-blur-lg shadow-lg transition-opacity ${gpsError ? "opacity-50" : ""}`}><Crosshair className={`h-5 w-5 ${gpsError ? "text-muted-foreground" : "text-verified"}`} /></button>
         {canAdd && (
           <button onClick={addHere} className="press bg-brand shadow-glow flex h-12 items-center gap-2 rounded-full px-5 font-semibold text-primary-foreground"><Plus className="h-5 w-5" />Add Record</button>
         )}
       </div>
-
-      {gpsError && <div className="absolute bottom-24 left-3 z-[500] max-w-[55%] rounded-xl border bg-card px-3 py-2 text-xs text-muted-foreground">GPS: {gpsError}</div>}
 
       {inspection && <section aria-label="Inspected location" className="absolute inset-x-3 bottom-24 z-[600] mx-auto max-w-md rounded-lg border bg-card p-4 text-card-foreground shadow-sm">
         <div className="flex items-start justify-between gap-3"><div>{resolving ? <h2 className="font-semibold text-verified">Location inspection</h2> : inspection.ward ? <h2 className="font-semibold text-verified">{inspection.ward}</h2> : <h2 className="inline-flex items-center rounded-full border border-dashed px-2.5 py-0.5 text-sm font-medium text-muted-foreground">Ward --</h2>}<p className="mt-1 text-xs text-muted-foreground">{inspection.lat.toFixed(4)}, {inspection.lng.toFixed(4)}</p></div><Button variant="ghost" size="icon" aria-label="Close location inspection" className="tap shrink-0" onClick={closeInspection}><X /></Button></div>
