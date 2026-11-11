@@ -108,3 +108,14 @@ function SettingsPage() {
     </div>
   );
 }
+
+async function compressAvatar(file: File, size = 400): Promise<Blob> {
+  const bmp = await createImageBitmap(file);
+  const s = Math.min(bmp.width, bmp.height);
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = Math.min(size, s);
+  const ctx = canvas.getContext("2d")!;
+  ctx.drawImage(bmp, (bmp.width - s) / 2, (bmp.height - s) / 2, s, s, 0, 0, canvas.width, canvas.height);
+  bmp.close();
+  return new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("compress"))), "image/jpeg", 0.82));
+}
