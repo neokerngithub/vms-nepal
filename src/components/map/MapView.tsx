@@ -41,8 +41,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
   // init
   useEffect(() => {
     if (!el.current || map.current) return;
-    const m = L.map(el.current, { zoomControl: false, maxZoom: 19 }).setView([28.3949, 84.124], 7);
-    m.attributionControl.setPrefix(false);
+    const m = L.map(el.current, { zoomControl: false, attributionControl: false, maxZoom: 19 }).setView([28.3949, 84.124], 7);
     const sat = L.tileLayer(SAT, { maxZoom: 19, maxNativeZoom: 18, attribution: '<a href="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer" target="_blank" rel="noopener noreferrer" title="Source: Esri, Vantor, Earthstar Geographics, and the GIS User Community">Tiles © Esri and contributors</a>' });
     const osm = L.tileLayer(OSM, { maxZoom: 19, maxNativeZoom: 18, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors</a>' });
     sat.addTo(m);
@@ -174,7 +173,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
     <div className="relative h-full w-full">
       <div ref={el} className="h-full w-full" />
 
-      <div className="absolute inset-x-3 top-3 z-[500] mx-auto max-w-md">
+      <div className="absolute inset-x-3 top-[3.75rem] z-[500] mx-auto max-w-md">
         <div className="flex items-center gap-2 rounded-xl border bg-card px-3">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search place or 26.4525, 87.2718" className="tap w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
@@ -189,7 +188,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
         )}
       </div>
 
-      <button aria-label="Toggle basemap" onClick={() => setBase((b) => (b === "sat" ? "osm" : "sat"))} className="press tap absolute right-3 top-20 z-[500] flex items-center justify-center gap-1 rounded-xl border bg-card px-3 text-xs font-medium">
+      <button aria-label="Toggle basemap" onClick={() => setBase((b) => (b === "sat" ? "osm" : "sat"))} className="press tap absolute right-3 top-[7.5rem] z-[500] flex items-center justify-center gap-1 rounded-xl border bg-card px-3 text-xs font-medium">
         <Layers className="h-4 w-4" />{base === "sat" ? "Standard" : "Satellite"}
       </button>
 
