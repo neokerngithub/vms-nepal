@@ -175,7 +175,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
       <div ref={el} className="h-full w-full" />
 
       <div className="absolute inset-x-3 top-[3.75rem] z-[500] mx-auto max-w-md">
-        <div className="flex items-center gap-2 rounded-xl border bg-card px-3">
+        <div className="flex items-center gap-2 rounded-xl border border-border/60 bg-card/75 backdrop-blur-lg shadow-lg px-3">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search place or 26.4525, 87.2718" className="tap w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
           {q && <button aria-label="Clear search" onClick={() => { setQ(""); setHits([]); }} className="tap flex items-center justify-center"><X className="h-4 w-4" /></button>}
