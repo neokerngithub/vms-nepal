@@ -49,7 +49,7 @@ export function RecordsList() {
                   <div className="text-xs text-muted-foreground">Sheet {r.cadastral_sheet || "—"}{r.ward ? ` · Ward ${r.ward}` : ""}</div>
                 </div>
                 <div className="text-right">
-                  <div className="font-bold text-verified">{formatRs(Number(r.market_rate))}</div>
+                  <div className="text-base font-bold text-verified">{formatRs(Number(r.market_rate))}</div>
                   <div className="text-xs text-muted-foreground">per {UNITS.find((u) => u.id === r.rate_unit)?.label ?? r.rate_unit}</div>
                 </div>
               </div>

@@ -55,10 +55,11 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
             </div>
             <div className="relative min-h-0 flex-1 overflow-auto overscroll-contain">
               {drive ? <div className="h-full w-full overflow-auto">
-                <div style={{ width: `${driveZoom * 100}%`, height: `${driveZoom * 100}%`, minHeight: "70vh" }} className="flex flex-col">
+                <div style={{ width: `${driveZoom * 100}%`, height: `${driveZoom * 100}%`, minHeight: "70vh" }} className="relative flex flex-col">
+                  <div aria-hidden className="absolute right-0 top-0 z-10 h-14 w-14 bg-background" />
                   <iframe title={`${title} — Google Drive`} src={drive.embedUrl} allow="autoplay" referrerPolicy="no-referrer" className="w-full flex-1 border-0 bg-card" />
                 </div>
-                <p className="p-2 text-center text-xs text-muted-foreground">If Google asks you to sign in, the file must be shared as "Anyone with the link can view".</p>
+                <p className="p-2 pb-28 text-center text-xs text-muted-foreground">If Google asks you to sign in, the file must be shared as "Anyone with the link can view".</p>
               </div> : failed ? <div className="flex h-full flex-col">
                 <div className="space-y-3 border-b p-4 text-center">
                   <p role="status" className="text-sm text-muted-foreground">Inline preview is restricted or this link is not a PDF.</p>
@@ -67,7 +68,7 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
                 </div>
                 {google && <iframe title={`${title} — Google Docs Viewer`} src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`} referrerPolicy="no-referrer" className="min-h-0 w-full flex-1 border-0" />}
               </div> : <TransformComponent wrapperStyle={{ width: "100%", height: "auto" }} contentStyle={{ width: "100%" }}>
-                <div className="w-full p-2">
+                <div className="w-full p-2 pb-28">
                   {hydrated && <PdfBoundary key={url} onError={() => setFailed(true)}><Suspense fallback={<p role="status" className="p-6 text-center text-muted-foreground">Loading document…</p>}><PdfDocument url={url} onError={() => setFailed(true)} /></Suspense></PdfBoundary>}
                 </div>
               </TransformComponent>}
