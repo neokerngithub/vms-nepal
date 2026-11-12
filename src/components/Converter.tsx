@@ -68,9 +68,10 @@ export function Converter() {
   return (
     <div className="mx-auto max-w-xl space-y-3 px-4 py-2">
       <div className="flex gap-2">
-        <div className="grid flex-1 grid-cols-3 gap-1 rounded-xl border bg-card p-1">
+        <div className="relative grid flex-1 grid-cols-3 rounded-xl border bg-card p-1">
+          <span aria-hidden className="nav-pill absolute inset-y-1 left-1 rounded-lg bg-primary" style={{ width: "calc((100% - 0.5rem) / 3)", transform: `translate3d(${["convert", "combined", "arithmetic"].indexOf(mode) * 100}%,0,0)` }} />
           {(["convert", "combined", "arithmetic"] as Mode[]).map((m) => (
-            <button key={m} onClick={() => setMode(m)} className={`press tap rounded-lg text-sm font-medium capitalize ${mode === m ? "bg-brand text-primary-foreground" : "text-muted-foreground"}`}>{m}</button>
+            <button key={m} onClick={() => setMode(m)} className={`press tap relative z-10 rounded-lg text-sm font-medium capitalize transition-colors duration-300 ${mode === m ? "text-primary-foreground" : "text-muted-foreground"}`}>{m}</button>
           ))}
         </div>
         <button aria-label="Reset form" onClick={reset} className="press tap flex items-center justify-center rounded-xl border bg-card"><RotateCcw className="h-5 w-5" /></button>
