@@ -19,12 +19,12 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   return (
     <>
       <div className="fixed inset-0 z-[1000] bg-overlay" onClick={onClose} />
-      <div className="fixed inset-x-0 bottom-0 z-[1001] mx-auto max-h-[90vh] max-w-xl overflow-y-auto rounded-t-2xl border bg-card p-4">
-        <div className="mb-3 flex items-center justify-between">
+      <div className="sheet-up fixed inset-x-0 bottom-0 z-[1001] mx-auto flex max-h-[88dvh] max-w-xl flex-col overflow-hidden rounded-t-2xl border bg-card">
+        <div className="flex shrink-0 items-center justify-between border-b px-4 py-1">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button aria-label="Close" onClick={onClose} className="tap flex items-center justify-center"><X /></button>
+          <button aria-label="Close" onClick={onClose} className="press tap flex items-center justify-center rounded-full"><X /></button>
         </div>
-        {children}
+        <div className="flex-1 overflow-y-auto overscroll-contain p-4" style={{ paddingBottom: "calc(6rem + env(safe-area-inset-bottom))" }}>{children}</div>
       </div>
     </>
   );

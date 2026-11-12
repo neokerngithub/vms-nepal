@@ -69,7 +69,7 @@ function Shell() {
         <h1 className="text-lg font-semibold">{titles[pathname] ?? "VMS"}</h1>
       </header>
 
-       <main className="flex-1 pb-24">
+       <main className="flex-1 pb-32">
          <section className={pathname === "/map" ? "fixed inset-0 z-0" : "hidden"}>
           <Suspense fallback={<Placeholder title="Loading map" text="Fetching tiles…" />}>
             <MapView records={records} active={pathname === "/map"} canAdd={!!me?.isValuator} />
@@ -80,18 +80,22 @@ function Shell() {
         {!isTab && <div key={pathname} className="tab-in"><Outlet /></div>}
       </main>
 
-      <nav className="fixed inset-x-0 z-[60] mx-auto flex max-w-lg items-center gap-2 px-3" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-        <div className="grid h-14 flex-1 grid-cols-3 rounded-full border border-border/60 bg-card/75 backdrop-blur-lg p-1 shadow-lg">
+      {pathname !== "/map" && <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[55] h-28 bg-gradient-to-t from-background via-background/85 to-transparent" />}
+      <nav className="fixed inset-x-0 z-[1100] mx-auto flex max-w-lg items-center gap-2 px-3" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+        <div className="relative grid h-14 flex-1 grid-cols-3 rounded-full border border-border/80 bg-card/90 backdrop-blur-xl p-1 shadow-2xl">
+          {(() => { const i = tabs.findIndex((t) => t.to === pathname); return (
+            <span aria-hidden className="nav-pill absolute inset-y-1 left-1 rounded-full bg-primary" style={{ width: "calc((100% - 0.5rem) / 3)", transform: `translate3d(${Math.max(i, 0) * 100}%,0,0)`, opacity: i < 0 || sheet ? 0 : 1 }} />
+          ); })()}
           {tabs.map(({ to, label, icon: Icon }) => {
             const active = pathname === to && !sheet;
             return (
-              <Link key={to} to={to} onClick={() => setSheet(false)} className={`press flex flex-col items-center justify-center rounded-full transition-colors duration-200 text-[10px] font-medium ${active ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}>
+              <Link key={to} to={to} onClick={() => setSheet(false)} className={`press relative z-10 flex flex-col items-center justify-center rounded-full transition-colors duration-300 text-[10px] font-medium ${active ? "text-primary-foreground" : "text-muted-foreground"}`}>
                 <Icon className="h-5 w-5" /><span>{label}</span>
               </Link>
             );
           })}
         </div>
-        <button aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => setSheet((s) => !s)} className={`press flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0 shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card/75 backdrop-blur-lg" : "bg-card/75 backdrop-blur-lg"}`}>
+        <button aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => setSheet((s) => !s)} className={`press flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0 shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card/90 backdrop-blur-xl" : "bg-card/90 backdrop-blur-xl"}`}>
           {sheet ? <X className="h-6 w-6" /> : <Avatar url={me?.profile?.avatar_url} name={name} size={56} />}
         </button>
       </nav>
