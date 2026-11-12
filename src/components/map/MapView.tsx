@@ -194,9 +194,9 @@ export default function MapView({ records, active, canAdd }: { records: Property
       </button>
 
       <div className="absolute bottom-24 right-3 z-[500] flex flex-col items-end gap-3">
-        <button aria-label="Current location" onClick={recenter} className={`press flex h-12 w-12 items-center justify-center rounded-full border-2 border-background bg-foreground text-background shadow-[0_2px_10px_rgb(0_0_0/0.6)] transition-opacity ${gpsError ? "opacity-50" : ""}`}><Crosshair className="h-6 w-6" strokeWidth={2.5} /></button>
+        <button aria-label="Current location" onClick={recenter} className={`press flex h-12 w-12 items-center justify-center rounded-full border border-border/60 bg-card/90 text-foreground shadow-lg backdrop-blur-xl transition-opacity ${gpsError ? "opacity-50" : ""}`}><Crosshair className="h-5 w-5" strokeWidth={2} /></button>
         {canAdd && (
-          <button onClick={addHere} aria-label="Add record" className="press flex h-14 w-14 items-center justify-center rounded-full border-2 border-background bg-primary text-primary-foreground shadow-[0_2px_10px_rgb(0_0_0/0.6)]"><Plus className="h-7 w-7" strokeWidth={2.5} /></button>
+          <button onClick={addHere} aria-label="Add record" className="press flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"><Plus className="h-5 w-5" strokeWidth={2.25} /></button>
         )}
       </div>
 

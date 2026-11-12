@@ -9,6 +9,7 @@ import { Converter } from "@/components/Converter";
 import { RecordsList } from "@/components/records/RecordsList";
 import { RecordDetail, RecordForm, ReportDialog } from "@/components/records/RecordSheets";
 import { useRecords } from "@/lib/records";
+import { ui, useUI } from "@/lib/ui-store";
 
 const MapView = lazy(() => import("@/components/map/MapView"));
 import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
@@ -46,7 +47,9 @@ function Shell() {
   const isTab = tabs.some((t) => t.to === pathname);
   if (isTab) lastTab.current = pathname;
 
-  useEffect(() => { setSheet(false); }, [pathname]);
+  const { detailId, form, reportId } = useUI();
+  const sheetOpen = !!(detailId || form || reportId);
+  useEffect(() => { setSheet(false); ui.set({ detailId: null, form: null, reportId: null }); }, [pathname]);
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -80,7 +83,7 @@ function Shell() {
         {!isTab && <div key={pathname} className="tab-in"><Outlet /></div>}
       </main>
 
-      {pathname !== "/map" && <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[55] h-28 bg-gradient-to-t from-background via-background/85 to-transparent" />}
+      {(pathname !== "/map" || sheetOpen) && <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[1050] h-28 bg-gradient-to-t from-background via-background/85 to-transparent" />}
       <nav className="fixed inset-x-0 z-[1100] mx-auto flex max-w-lg items-center gap-2 px-3" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         <div className="relative grid h-14 flex-1 grid-cols-3 rounded-full border border-border/80 bg-card/90 backdrop-blur-xl p-1 shadow-2xl">
           {(() => { const i = tabs.findIndex((t) => t.to === pathname); return (
@@ -89,7 +92,7 @@ function Shell() {
           {tabs.map(({ to, label, icon: Icon }) => {
             const active = pathname === to && !sheet;
             return (
-              <Link key={to} to={to} onClick={() => setSheet(false)} className={`press relative z-10 flex flex-col items-center justify-center rounded-full transition-colors duration-300 text-xs font-semibold ${active ? "text-primary-foreground" : "text-muted-foreground"}`}>
+              <Link key={to} to={to} onClick={() => { setSheet(false); ui.set({ detailId: null, form: null, reportId: null }); }} className={`press relative z-10 flex flex-col items-center justify-center rounded-full transition-colors duration-300 text-xs font-semibold ${active ? "text-primary-foreground" : "text-muted-foreground"}`}>
                 <Icon className="h-5 w-5" /><span>{label}</span>
               </Link>
             );
