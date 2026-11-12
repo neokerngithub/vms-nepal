@@ -8,7 +8,7 @@ import { ui } from "@/lib/ui-store";
 import { formatRs } from "@/lib/format";
 import { UNITS } from "@/lib/land";
 
-const tabs: [RecordFilter, string][] = [["total", "Total Records"], ["mine", "My Records"], ["high", "High to Low"], ["low", "Low to High"]];
+const tabs: [RecordFilter, string][] = [["total", "Total Records"], ["mine", "My Records"]];
 
 export function RecordsList() {
   const { data: records = [], isLoading } = useRecords();
@@ -30,9 +30,10 @@ export function RecordsList() {
         <Search className="h-4 w-4 text-muted-foreground" />
         <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search location, address, ward, district" className="tap w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
       </div>
-      <div className="grid grid-cols-4 gap-1 rounded-xl border bg-card p-1">
+      <div className="relative grid grid-cols-2 rounded-xl border bg-card p-1">
+        <span aria-hidden className="nav-pill absolute inset-y-1 left-1 rounded-lg bg-primary" style={{ width: "calc((100% - 0.5rem) / 2)", transform: `translate3d(${Math.max(tabs.findIndex(([id]) => id === f), 0) * 100}%,0,0)` }} />
         {tabs.map(([id, label]) => (
-          <button key={id} onClick={() => setF(id)} className={`press tap rounded-lg px-1 text-xs font-medium ${f === id ? "bg-brand text-primary-foreground" : "text-muted-foreground"}`}>{label}</button>
+          <button key={id} onClick={() => setF(id)} className={`press tap relative z-10 rounded-lg px-1 text-sm font-medium transition-colors duration-300 ${f === id ? "text-primary-foreground" : "text-muted-foreground"}`}>{label}</button>
         ))}
       </div>
       {isLoading && <p className="text-center text-muted-foreground">Loading…</p>}

@@ -76,7 +76,7 @@ export function LegalSections() {
         <h2 className="font-semibold">Legal</h2>
         <div className="grid grid-cols-3 gap-2">
           {Object.entries(LEGAL).map(([k, v]) => (
-            <button key={k} onClick={() => setOpen(k)} className="press tap rounded-xl border px-2 text-sm font-medium">{v.title}</button>
+            <button key={k} onClick={() => setOpen(k)} className="press tap whitespace-nowrap rounded-xl border px-1 text-[11px] font-medium">{v.title}</button>
           ))}
         </div>
       </section>

@@ -89,7 +89,7 @@ function Shell() {
           {tabs.map(({ to, label, icon: Icon }) => {
             const active = pathname === to && !sheet;
             return (
-              <Link key={to} to={to} onClick={() => setSheet(false)} className={`press relative z-10 flex flex-col items-center justify-center rounded-full transition-colors duration-300 text-[10px] font-medium ${active ? "text-primary-foreground" : "text-muted-foreground"}`}>
+              <Link key={to} to={to} onClick={() => setSheet(false)} className={`press relative z-10 flex flex-col items-center justify-center rounded-full transition-colors duration-300 text-xs font-semibold ${active ? "text-primary-foreground" : "text-muted-foreground"}`}>
                 <Icon className="h-5 w-5" /><span>{label}</span>
               </Link>
             );
