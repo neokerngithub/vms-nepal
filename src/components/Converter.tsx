@@ -99,11 +99,11 @@ export function Converter() {
         {mode === "combined" && (
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-2">
+              <input className={field} value={compound} onChange={(e) => setCompound(e.target.value)} placeholder={compSys === "hilly" ? "e.g. 1-2-3-1" : "e.g. 2-5-10-2"} />
               <select className={field} value={compSys} onChange={(e) => setCompSys(e.target.value as CompoundSystem)}>
                 <option value="terai">Terai B-K-D-K</option>
                 <option value="hilly">Hilly R-A-P-D</option>
               </select>
-              <input className={field} value={compound} onChange={(e) => setCompound(e.target.value)} placeholder={compSys === "hilly" ? "e.g. 1-2-3-1" : "e.g. 2-5-10-2"} />
             </div>
             {compound && compSqFt === null && <p className="text-sm text-destructive">Use up to four numbers separated by dashes.</p>}
             {compSqFt !== null && <Results sqft={compSqFt} terai={terai} />}
@@ -130,11 +130,13 @@ export function Converter() {
               );
             })}
             <button onClick={() => setRows((r) => [...r, newRow()])} className="press tap flex w-full items-center justify-center gap-2 rounded-xl border border-dashed text-sm font-medium"><Plus className="h-4 w-4" />Add row</button>
+            {total !== 0 && <>
             <div className="rounded-xl bg-brand p-4 text-primary-foreground">
               <div className="text-xs opacity-80">Grand total</div>
               <div className="text-2xl font-bold tabular-nums">{formatArea(total)} Sq. Ft.</div>
             </div>
             <Results sqft={total} terai={terai} />
+            </>}
           </div>
         )}
       </div>
