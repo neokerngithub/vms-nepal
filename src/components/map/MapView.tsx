@@ -150,6 +150,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
     inspect(L.latLng(h.lat, h.lng));
   }
 
+  const [layersOpen, setLayersOpen] = useState(false);
   function recenter() {
     if (lastPos.current) map.current?.flyTo(lastPos.current, 18);
     else navigator.geolocation?.getCurrentPosition(
@@ -189,9 +190,16 @@ export default function MapView({ records, active, canAdd }: { records: Property
         )}
       </div>
 
-      <button aria-label="Toggle basemap" onClick={() => setBase((b) => (b === "sat" ? "osm" : "sat"))} className="press tap absolute right-3 top-[7.5rem] z-[500] flex items-center justify-center gap-1 rounded-full border border-border/80 bg-card/90 backdrop-blur-xl shadow-2xl px-4 text-xs font-medium">
-        <Layers className="h-4 w-4" />{base === "sat" ? "Standard" : "Satellite"}
-      </button>
+      <div className="absolute right-3 top-[7.5rem] z-[500] flex flex-col items-end gap-2">
+        <button aria-label="Map layers" aria-expanded={layersOpen} onClick={() => setLayersOpen((o) => !o)} className="press flex h-12 w-12 items-center justify-center rounded-full border border-border/80 bg-card/90 text-foreground shadow-2xl backdrop-blur-xl"><Layers className="h-5 w-5" /></button>
+        {layersOpen && (
+          <div className="tab-in flex flex-col gap-1 rounded-2xl border border-border/80 bg-card/90 p-1 shadow-2xl backdrop-blur-xl">
+            {([["sat", "Satellite"], ["osm", "Standard"]] as const).map(([k, label]) => (
+              <button key={k} onClick={() => { setBase(k); setLayersOpen(false); }} className={`press tap rounded-xl px-4 text-left text-sm font-medium transition-colors ${base === k ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-secondary"}`}>{label}</button>
+            ))}
+          </div>
+        )}
+      </div>
 
       <div className="absolute bottom-24 right-3 z-[500] flex flex-col items-end gap-3">
         <button aria-label="Current location" onClick={recenter} className={`press flex h-12 w-12 items-center justify-center rounded-full border border-border/80 bg-card/90 text-foreground shadow-2xl backdrop-blur-xl transition-opacity ${gpsError ? "opacity-50" : ""}`}><Crosshair className="h-5 w-5" strokeWidth={2} /></button>
