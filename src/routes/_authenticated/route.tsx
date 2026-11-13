@@ -63,7 +63,7 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-border/60 bg-card/75 backdrop-blur-lg px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-border/80 bg-card/90 backdrop-blur-xl shadow-sm px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         {isTab ? (
           <span className="px-2 font-display text-base font-bold text-brand">VMS</span>
         ) : (

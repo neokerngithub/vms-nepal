@@ -131,7 +131,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
   // Nominatim autocomplete (Nepal)
   useEffect(() => {
     const coords = parseLatLng(q);
-    if (coords) { setHits([{ label: `Go to ${coords.lat}, ${coords.lng}`, ...coords }]); return; }
+    if (coords) { setHits([{ label: `Go to ${coords.lat.toFixed(6)}, ${coords.lng.toFixed(6)}`, ...coords }]); return; }
     if (q.trim().length < 3) { setHits([]); return; }
     const ctrl = new AbortController();
     const t = setTimeout(async () => {
@@ -175,13 +175,13 @@ export default function MapView({ records, active, canAdd }: { records: Property
       <div ref={el} className="h-full w-full" />
 
       <div className="absolute inset-x-3 top-[3.75rem] z-[500] mx-auto max-w-md">
-        <div className="flex items-center gap-2 rounded-xl border border-border/60 bg-card/75 backdrop-blur-lg shadow-lg px-3">
+        <div className="flex items-center gap-2 rounded-full border border-border/80 bg-card/90 backdrop-blur-xl shadow-2xl px-4">
           <Search className="h-4 w-4 text-muted-foreground" />
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search place or 26.4525, 87.2718" className="tap w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search place or 26.452512, 87.271812" className="tap w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
           {q && <button aria-label="Clear search" onClick={() => { setQ(""); setHits([]); }} className="tap flex items-center justify-center"><X className="h-4 w-4" /></button>}
         </div>
         {hits.length > 0 && (
-          <ul className="mt-1 overflow-hidden rounded-xl border bg-card">
+          <ul className="mt-1 overflow-hidden rounded-2xl border border-border/80 bg-card/95 backdrop-blur-xl shadow-2xl">
             {hits.map((h, i) => (
               <li key={i}><button onClick={() => choose(h)} className="tap w-full px-3 py-2 text-left text-sm hover:bg-secondary">{h.label}</button></li>
             ))}
@@ -189,19 +189,19 @@ export default function MapView({ records, active, canAdd }: { records: Property
         )}
       </div>
 
-      <button aria-label="Toggle basemap" onClick={() => setBase((b) => (b === "sat" ? "osm" : "sat"))} className="press tap absolute right-3 top-[7.5rem] z-[500] flex items-center justify-center gap-1 rounded-xl border border-border/60 bg-card/75 backdrop-blur-lg shadow-lg px-3 text-xs font-medium">
+      <button aria-label="Toggle basemap" onClick={() => setBase((b) => (b === "sat" ? "osm" : "sat"))} className="press tap absolute right-3 top-[7.5rem] z-[500] flex items-center justify-center gap-1 rounded-full border border-border/80 bg-card/90 backdrop-blur-xl shadow-2xl px-4 text-xs font-medium">
         <Layers className="h-4 w-4" />{base === "sat" ? "Standard" : "Satellite"}
       </button>
 
       <div className="absolute bottom-24 right-3 z-[500] flex flex-col items-end gap-3">
-        <button aria-label="Current location" onClick={recenter} className={`press flex h-12 w-12 items-center justify-center rounded-full border border-border/60 bg-card/90 text-foreground shadow-lg backdrop-blur-xl transition-opacity ${gpsError ? "opacity-50" : ""}`}><Crosshair className="h-5 w-5" strokeWidth={2} /></button>
+        <button aria-label="Current location" onClick={recenter} className={`press flex h-12 w-12 items-center justify-center rounded-full border border-border/80 bg-card/90 text-foreground shadow-2xl backdrop-blur-xl transition-opacity ${gpsError ? "opacity-50" : ""}`}><Crosshair className="h-5 w-5" strokeWidth={2} /></button>
         {canAdd && (
           <button onClick={addHere} aria-label="Add record" className="press flex h-12 w-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-lg"><Plus className="h-5 w-5" strokeWidth={2.25} /></button>
         )}
       </div>
 
       {inspection && <section aria-label="Inspected location" className="absolute inset-x-3 bottom-24 z-[600] mx-auto max-w-md rounded-lg border bg-card p-4 text-card-foreground shadow-sm">
-        <div className="flex items-start justify-between gap-3"><div>{resolving ? <h2 className="font-semibold text-verified">Location inspection</h2> : inspection.ward ? <h2 className="font-semibold text-verified">{inspection.ward}</h2> : <h2 className="inline-flex items-center rounded-full border border-dashed px-2.5 py-0.5 text-sm font-medium text-muted-foreground">Ward --</h2>}<p className="mt-1 text-xs text-muted-foreground">{inspection.lat.toFixed(4)}, {inspection.lng.toFixed(4)}</p></div><Button variant="ghost" size="icon" aria-label="Close location inspection" className="tap shrink-0" onClick={closeInspection}><X /></Button></div>
+        <div className="flex items-start justify-between gap-3"><div>{resolving ? <h2 className="font-semibold text-verified">Location inspection</h2> : inspection.ward ? <h2 className="font-semibold text-verified">{inspection.ward}</h2> : <h2 className="inline-flex items-center rounded-full border border-dashed px-2.5 py-0.5 text-sm font-medium text-muted-foreground">Ward --</h2>}<p className="mt-1 text-xs text-muted-foreground">{inspection.lat.toFixed(6)}, {inspection.lng.toFixed(6)}</p></div><Button variant="ghost" size="icon" aria-label="Close location inspection" className="tap shrink-0" onClick={closeInspection}><X /></Button></div>
         {resolving ? <p role="status" className="my-4 flex items-center gap-2 text-sm text-muted-foreground"><span className="h-2 w-2 shrink-0 rounded-full bg-verified motion-safe:animate-pulse" />Resolving Ward &amp; Address...</p> : <><dl className="my-4 grid grid-cols-2 gap-3 text-sm"><div><dt className="text-xs text-muted-foreground">District</dt><dd className="break-words">{inspection.district || "Unavailable"}</dd></div><div><dt className="text-xs text-muted-foreground">Municipality</dt><dd className="break-words">{inspection.municipality || "Unavailable"}</dd></div></dl>{lookupError && <p role="status" className="mb-3 text-xs text-muted-foreground">{lookupError}</p>}</>}
         {canAdd && <Button disabled={resolving} onClick={addHere} className="press tap bg-brand w-full whitespace-normal text-primary-foreground"><Plus />Add Record at Location</Button>}
       </section>}
