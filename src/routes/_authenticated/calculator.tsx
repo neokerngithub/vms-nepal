@@ -46,7 +46,7 @@ function CalculatorPage() {
         </div>
       </div>
 
-      <div className="space-y-2 rounded-2xl border bg-card p-4">
+      {r.fmv > 0 && <div className="space-y-2 rounded-2xl border bg-card p-4">
         <div className="text-sm text-muted-foreground">Total Area: <span className="text-foreground">{formatArea(r.totalSqFt)} Sq. Ft.</span></div>
         <Out label="Commercial Value" v={r.commercial} />
         <Out label="Government Value" v={r.government} />
@@ -55,7 +55,7 @@ function CalculatorPage() {
           <div className="text-2xl font-bold tabular-nums">{formatRs(r.fmv)}</div>
         </div>
         <Out label={`Distress Value (${s.distress}%)`} v={r.distress} />
-      </div>
+      </div>}
     </div>
   );
 }

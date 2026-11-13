@@ -90,7 +90,7 @@ function SettingsPage() {
           <input className={field} value={reg} onChange={(e) => setReg(e.target.value)} placeholder="e.g. 12345 'A' Civil" />
         </label>
         <label className="block space-y-1 text-sm">
-          <span className="text-muted-foreground">Passout Year</span>
+          <span className="text-muted-foreground">Membership Obtained Year</span>
           <input className={field} inputMode="numeric" value={year} onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))} placeholder="e.g. 2075" />
         </label>
 
