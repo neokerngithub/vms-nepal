@@ -29,6 +29,13 @@
       "when": 1792200855401,
       "tag": "0003_admin_oversight",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794532740708,
+      "tag": "0004_add_area_type",
+      "breakpoints": true
     }
   ]
 }

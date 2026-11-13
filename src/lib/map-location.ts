@@ -19,7 +19,7 @@ export function parseNepalAddress(address: ReverseAddress = {}, displayName = ""
 }
 
 export function locationPrefill(location: Partial<InspectedLocation>) {
-  return { lat: location.lat?.toFixed(4) ?? "", lng: location.lng?.toFixed(4) ?? "", district: location.district ?? "", municipality: location.municipality ?? "", ward: location.ward ?? "" };
+  return { lat: location.lat?.toFixed(6) ?? "", lng: location.lng?.toFixed(6) ?? "", district: location.district ?? "", municipality: location.municipality ?? "", ward: location.ward ?? "" };
 }
 
 export async function reverseLocation(lat: number, lng: number, signal: AbortSignal): Promise<LocationFields> {

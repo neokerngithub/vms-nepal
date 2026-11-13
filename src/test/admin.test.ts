@@ -8,7 +8,7 @@ const profile = (id: string, type: "NEC" | "DEAN", verified = true, valuator = t
   created_at: "2026-10-01", updated_at: "2026-10-01", is_valuator: valuator,
 });
 const record = (id: string, deleted = false): RecordRow => ({
-  id, is_deleted: deleted, status: deleted ? "deleted" : "active", created_by: "owner", lat: 26, lng: 87, district: "", municipality: "", ward: "", locality: "", address: "", cadastral_sheet: "", parcel_no: "", road_type: "", road_width_ft: null,
+  id, is_deleted: deleted, status: deleted ? "deleted" : "active", created_by: "owner", lat: 26, lng: 87, district: "", municipality: "", ward: "", locality: "", address: "", area_type: "", cadastral_sheet: "", parcel_no: "", road_type: "", road_width_ft: null,
   market_rate: 100, rate_unit: "aana", remarks: "", created_at: "2026-10-01", updated_at: `2026-10-${id.padStart(2, "0")}`,
 });
 describe("admin oversight", () => {

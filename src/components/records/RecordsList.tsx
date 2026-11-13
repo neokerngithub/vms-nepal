@@ -46,7 +46,7 @@ export function RecordsList() {
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate font-semibold">{[r.locality, r.municipality, r.district].filter(Boolean).join(", ") || "Unnamed location"}</div>
-                  <div className="text-xs text-muted-foreground">Sheet {r.cadastral_sheet || "—"}{r.ward ? ` · Ward ${r.ward}` : ""}</div>
+                  <div className="text-xs text-muted-foreground">{r.area_type || "Area type n/a"}{r.ward ? ` · ${/ward/i.test(r.ward) ? r.ward : `Ward ${r.ward}`}` : ""}</div>
                 </div>
                 <div className="text-right">
                   <div className="text-base font-bold text-verified">{formatRs(Number(r.market_rate))}</div>
