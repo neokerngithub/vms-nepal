@@ -1,0 +1,2 @@
+ALTER TABLE public.records ADD COLUMN IF NOT EXISTS area_type text NOT NULL DEFAULT '';
+COMMENT ON COLUMN public.records.cadastral_sheet IS 'DEPRECATED: no longer collected on new records; replaced by area_type';

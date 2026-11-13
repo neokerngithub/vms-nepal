@@ -169,6 +169,7 @@ export type Database = {
       records: {
         Row: {
           address: string
+          area_type: string
           cadastral_sheet: string
           created_at: string
           created_by: string
@@ -191,6 +192,7 @@ export type Database = {
         }
         Insert: {
           address?: string
+          area_type?: string
           cadastral_sheet?: string
           created_at?: string
           created_by?: string
@@ -213,6 +215,7 @@ export type Database = {
         }
         Update: {
           address?: string
+          area_type?: string
           cadastral_sheet?: string
           created_at?: string
           created_by?: string
