@@ -37,11 +37,11 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
   }, [onClose]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-x-0 top-0 z-[60] flex flex-col bg-background" style={{ bottom: "calc(5.5rem + env(safe-area-inset-bottom))" }}>
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[1040] flex flex-col bg-background" style={{ paddingBottom: "calc(5.5rem + env(safe-area-inset-bottom))", paddingTop: "env(safe-area-inset-top)" }}>
       <TransformWrapper key={url} minScale={0.5} maxScale={6} wheel={{ disabled: true }} doubleClick={{ mode: "zoomIn" }} panning={{ excluded: ["iframe"] }}>
         {({ zoomIn, zoomOut, resetTransform }) => (
           <>
-            <header className="flex h-12 shrink-0 items-center gap-2 border-b px-2">
+            <header className="flex h-12 shrink-0 items-center gap-2 border-b bg-card px-2">
               <Button variant="ghost" size="icon" aria-label="Close document" title="Close document" autoFocus onClick={onClose} className="tap press shrink-0"><X /></Button>
               <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
             </header>
@@ -53,10 +53,10 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
               </div>
               <Button asChild className="tap press bg-brand text-primary-foreground px-3 text-xs"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink />{drive ? "Open in Google Drive" : /\.pdf(?:\?|$)/i.test(url) ? "Download PDF" : "Open Link"}</a></Button>
             </div>
-            <div className="relative min-h-0 flex-1 overflow-auto overscroll-contain">
+            <div className="relative min-h-0 flex-1 overflow-auto overscroll-contain bg-background">
               {drive ? <div className="h-full w-full overflow-auto">
-                <div style={{ width: `${driveZoom * 100}%`, height: `${driveZoom * 100}%`, minHeight: "70vh" }} className="relative flex flex-col">
-                  <iframe title={`${title} — Google Drive`} src={drive.embedUrl} allow="autoplay" referrerPolicy="no-referrer" className="w-full flex-1 border-0 bg-card" />
+                <div style={{ width: `${driveZoom * 100}%`, height: `${driveZoom * 100}%`, minHeight: "70vh" }} className="relative flex flex-col overflow-hidden">
+                  <iframe title={`${title} — Google Drive`} src={drive.embedUrl} allow="autoplay" referrerPolicy="no-referrer" className="w-full flex-1 border-0 bg-background" style={drive.kind === "file" ? { marginTop: -56, height: "calc(100% + 56px)" } : undefined} />
                 </div>
                 <p className="p-2 text-center text-xs text-muted-foreground">If Google asks you to sign in, the file must be shared as "Anyone with the link can view".</p>
               </div> : failed ? <div className="flex h-full flex-col">

@@ -11,7 +11,7 @@ export const Route = createFileRoute("/_authenticated/calculator")({
 });
 
 const field = "tap w-full rounded-xl border bg-background px-3 placeholder:text-muted-foreground";
-const defaults = { area: "", areaUnit: "aana" as UnitId, gov: "", govUnit: "aana" as UnitId, market: "", marketUnit: "aana" as UnitId, govShare: 40, distress: 85 };
+const defaults = { area: "", areaUnit: "kattha" as UnitId, gov: "", govUnit: "kattha" as UnitId, market: "", marketUnit: "kattha" as UnitId, govShare: 40, distress: 85 };
 
 function CalculatorPage() {
   const [s, setS] = useState(defaults);
