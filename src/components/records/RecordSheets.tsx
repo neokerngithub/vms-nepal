@@ -11,6 +11,7 @@ import { UnitSelect } from "@/components/Converter";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { locationPrefill, reverseLocation } from "@/lib/map-location";
 
+export const ROAD_TYPES = ["Blacktopped", "RCC", "Paved/Block", "Gravelled", "Earthen"];
 export const AREA_TYPES = ["Residential", "Commercial", "Agricultural", "Industrial", "Residential / Commercial", "Residential / Agricultural", "Commercial / Industrial", "Residential / Industrial"];
 
 const MiniMap = lazy(() => import("@/components/map/MiniMap"));
@@ -32,7 +33,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
   );
 }
 
-const empty = { lat: "", lng: "", district: "", municipality: "", ward: "", locality: "", address: "", area_type: "", area_other: "", cadastral_sheet: "", parcel_no: "", road_type: "", road_width_ft: "", market_rate: "", rate_unit: "aana" as UnitId, remarks: "" };
+const empty = { lat: "", lng: "", district: "", municipality: "", ward: "", locality: "", address: "", area_type: "", area_other: "", cadastral_sheet: "", parcel_no: "", road_type: "", road_other: "", road_width_ft: "", market_rate: "", rate_unit: "kattha" as UnitId, remarks: "" };
 
 export function RecordForm() {
   const { form } = useUI();
@@ -49,7 +50,7 @@ export function RecordForm() {
     setErr(null);
     setV(r ? {
       lat: String(r.lat), lng: String(r.lng), district: r.district, municipality: r.municipality, ward: r.ward, locality: r.locality,
-      address: r.address, area_type: AREA_TYPES.includes(r.area_type) || !r.area_type ? r.area_type : "Others", area_other: AREA_TYPES.includes(r.area_type) ? "" : r.area_type, cadastral_sheet: r.cadastral_sheet, parcel_no: r.parcel_no, road_type: r.road_type,
+      address: r.address, area_type: AREA_TYPES.includes(r.area_type) || !r.area_type ? r.area_type : "Others", area_other: AREA_TYPES.includes(r.area_type) ? "" : r.area_type, cadastral_sheet: r.cadastral_sheet, parcel_no: r.parcel_no, road_type: ROAD_TYPES.includes(r.road_type) || !r.road_type ? r.road_type : "Others", road_other: ROAD_TYPES.includes(r.road_type) ? "" : r.road_type,
       road_width_ft: r.road_width_ft?.toString() ?? "", market_rate: String(r.market_rate), rate_unit: r.rate_unit as UnitId, remarks: r.remarks,
     } : { ...empty, ...locationPrefill({ ...form.coords, ...form.location }) });
     if (!r && !form.location?.ward) setTimeout(() => wardRef.current?.focus(), 150);
@@ -81,7 +82,7 @@ export function RecordForm() {
     setBusy(true);
     const payload = {
       lat, lng, district: v.district, municipality: v.municipality, ward: v.ward, locality: v.locality, address: v.address, area_type: v.area_type === "Others" ? v.area_other.trim() : v.area_type,
-      cadastral_sheet: v.cadastral_sheet, parcel_no: v.parcel_no, road_type: v.road_type,
+      cadastral_sheet: v.cadastral_sheet, parcel_no: v.parcel_no, road_type: v.road_type === "Others" ? v.road_other.trim() : v.road_type,
       road_width_ft: v.road_width_ft ? Number(v.road_width_ft) : null, market_rate: rate, rate_unit: v.rate_unit, remarks: v.remarks,
     };
     const res = form.record
@@ -115,8 +116,13 @@ export function RecordForm() {
           </select>
           {v.area_type === "Others" && <input className={`${field} col-span-2`} value={v.area_other} onChange={set("area_other")} placeholder="Specify area type" />}
           {form.record && <input className={field} value={v.parcel_no} onChange={set("parcel_no")} placeholder="Parcel (Kitta) no." />}
-          <input className={field} value={v.road_type} onChange={set("road_type")} placeholder="Road type, e.g. Blacktop" />
+          <select className={field} value={v.road_type} onChange={(e) => setV((x) => ({ ...x, road_type: e.target.value }))}>
+            <option value="">Road type</option>
+            {ROAD_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+            <option value="Others">Others</option>
+          </select>
           <input className={field} inputMode="decimal" value={v.road_width_ft} onChange={set("road_width_ft")} placeholder="Road width (ft)" />
+          {v.road_type === "Others" && <input className={`${field} col-span-2`} value={v.road_other} onChange={set("road_other")} placeholder="Specify road type" />}
           <input className={field} inputMode="decimal" value={v.market_rate} onChange={set("market_rate")} placeholder="Market rate (Rs.)" />
           <UnitSelect value={v.rate_unit} onChange={(u) => setV((x) => ({ ...x, rate_unit: u }))} />
         </div>

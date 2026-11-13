@@ -8,7 +8,7 @@ import { formatArea } from "@/lib/format";
 
 const field = "tap w-full rounded-xl border bg-background px-3 placeholder:text-muted-foreground";
 type Mode = "convert" | "combined" | "arithmetic";
-const newRow = (): ArithRow => ({ sign: 1, kind: "unit", value: "", unit: "aana" });
+const newRow = (): ArithRow => ({ sign: 1, kind: "unit", value: "", unit: "kattha" });
 
 export function UnitSelect({ value, onChange }: { value: UnitId; onChange: (u: UnitId) => void }) {
   return (
@@ -49,15 +49,15 @@ function Results({ sqft, terai }: { sqft: number; terai: TeraiSystem }) {
 export function Converter() {
   const [mode, setMode] = useState<Mode>("convert");
   const [terai, setTerai] = useState<TeraiSystem>("standard");
-  const [value, setValue] = useState("1");
-  const [unit, setUnit] = useState<UnitId>("ropani");
+  const [value, setValue] = useState("");
+  const [unit, setUnit] = useState<UnitId>("kattha");
   const [compound, setCompound] = useState("");
-  const [compSys, setCompSys] = useState<CompoundSystem>("hilly");
+  const [compSys, setCompSys] = useState<CompoundSystem>("terai");
   const [rows, setRows] = useState<ArithRow[]>([newRow(), newRow()]);
 
   function reset() {
-    setMode("convert"); setTerai("standard"); setValue("1"); setUnit("ropani");
-    setCompound(""); setCompSys("hilly"); setRows([newRow(), newRow()]);
+    setMode("convert"); setTerai("standard"); setValue(""); setUnit("kattha");
+    setCompound(""); setCompSys("terai"); setRows([newRow(), newRow()]);
   }
   const upd = (i: number, p: Partial<ArithRow>) => setRows((r) => r.map((x, j) => (j === i ? { ...x, ...p } : x)));
 
@@ -92,7 +92,7 @@ export function Converter() {
               <input className={field} inputMode="decimal" value={value} onChange={(e) => setValue(e.target.value)} placeholder="e.g. 2.5" />
               <UnitSelect value={unit} onChange={setUnit} />
             </div>
-            {Number.isFinite(single) && <Results sqft={toSqFt(single, unit, terai)} terai={terai} />}
+            {value.trim() !== "" && Number.isFinite(single) && <Results sqft={toSqFt(single, unit, terai)} terai={terai} />}
           </div>
         )}
 
@@ -100,8 +100,8 @@ export function Converter() {
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-2">
               <select className={field} value={compSys} onChange={(e) => setCompSys(e.target.value as CompoundSystem)}>
-                <option value="hilly">Hilly R-A-P-D</option>
                 <option value="terai">Terai B-K-D-K</option>
+                <option value="hilly">Hilly R-A-P-D</option>
               </select>
               <input className={field} value={compound} onChange={(e) => setCompound(e.target.value)} placeholder={compSys === "hilly" ? "e.g. 1-2-3-1" : "e.g. 2-5-10-2"} />
             </div>

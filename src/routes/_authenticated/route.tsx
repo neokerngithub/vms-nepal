@@ -98,7 +98,7 @@ function Shell() {
             );
           })}
         </div>
-        <button aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => setSheet((s) => !s)} className={`press flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0 shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card/90 backdrop-blur-xl" : "bg-card/90 backdrop-blur-xl"}`}>
+        <button aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => { ui.set({ detailId: null, form: null, reportId: null }); setSheet((s) => !s); }} className={`press flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0 shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card/90 backdrop-blur-xl" : "bg-card/90 backdrop-blur-xl"}`}>
           {sheet ? <X className="h-6 w-6" /> : <Avatar url={me?.profile?.avatar_url} name={name} size={56} />}
         </button>
       </nav>
