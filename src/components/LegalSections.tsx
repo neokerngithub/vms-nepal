@@ -8,30 +8,51 @@ const LEGAL: Record<string, { title: string; body: string[] }> = {
   terms: {
     title: "Terms of Service",
     body: [
-      "VMS (Valuation Management System) is a reference tool for property valuation in Nepal. Figures and records are indicative and do not replace a formal valuation report.",
-      "Dual professional recognition: VMS recognises members of the Nepal Engineering Council (NEC) and the Diploma Engineers Association Nepal (DEAN) as equal standards. Both receive the same \"NEC / DEAN Verified\" badge, permissions and filters.",
-      "Public record visibility: active field records, their map pins, locations, rates, remarks and the creator's display name and verification badge are visible to every signed-in user. NEC / DEAN numbers are never shown publicly.",
-      "Soft deletion and retention: removed records are hidden from the app but kept in our database for audit and dispute purposes. They are not permanently erased.",
-      "Administrative moderation: administrators may approve or reject verification requests, publish or reject government rate contributions, review reports, and hide any record or content that is inaccurate or misused. Their decisions are final within the app.",
-      "Changing your registration details revokes verification until an administrator reviews them again.",
+      "# 1. Acceptance and Purpose",
+      "By accessing or using the Valuation Management System (VMS), you agree to comply with these Terms of Service. VMS is a reference and calculation tool designed to assist with property valuation in Nepal. All figures, rates and records on the platform are indicative only and do not constitute or replace a formal, legally binding valuation report.",
+      "# 2. User Roles and Dual Professional Recognition",
+      "Guest Access: Unverified or guest users have read-only access to records, map pins, published rates and the calculation tools.",
+      "NEC and DEAN Recognition: VMS recognises registered members of the Nepal Engineering Council (NEC) and the Diploma Engineers Association Nepal (DEAN) under an equal professional standard. Upon approval, members of either body receive the identical \"NEC / DEAN Verified\" badge, platform permissions and search filters.",
+      "Verification Review: Submitting credentials does not automatically grant verified valuator privileges; all applications are subject to administrator review. Modifying your registration or credential details after approval automatically revokes your verified status until an administrator re-reviews and re-approves your profile.",
+      "# 3. Data Integrity and Public Visibility",
+      "Creator Responsibility: Users are solely responsible for the accuracy and legitimacy of the market rates and field entries they submit. Non-administrator contributions to government rates require administrator approval prior to publication.",
+      "Public Visibility: Active field records, including map pins, property locations, valuation rates, remarks, the creator's display name and their verification badge, are visible to all signed-in users.",
+      "Credential Privacy: Personal NEC and DEAN registration numbers are used strictly for internal verification and are never displayed publicly.",
+      "# 4. Record Deletion and Data Retention",
+      "Removing a record performs a soft deletion, immediately hiding the entry from public Records and Map views. Soft-deleted records are retained in an administrator-only Recycle Bin and the system database for audit trails, dispute resolution and regulatory compliance until restored or permanently purged by an administrator.",
+      "# 5. Administrative Moderation",
+      "Platform administrators reserve the right to approve or reject credential verification requests, publish or decline government rate submissions, investigate user reports, and hide, restore or remove any record or content deemed inaccurate, misleading or in violation of platform standards. All administrative moderation decisions are final within the application.",
     ],
   },
   privacy: {
     title: "Privacy Policy",
     body: [
-      "We store your email, name, photo and, if you submit them, your NEC or DEAN type, registration number and passout year.",
-      "NEC and DEAN numbers are treated the same way: private, visible only to you and administrators, and used only for verification.",
-      "Records you create are public to signed-in users with your display name and badge. Removed records are soft-deleted and kept for audit.",
-      "Uploaded rate documents are visible to signed-in users once published by an administrator.",
-      "Contact vms.app.nepal@gmail.com to request access to or correction of your data.",
+      "# 1. Information We Collect",
+      "Account & Profile Details: When you register, we store your name, email address and profile photo.",
+      "Professional Credentials: If you apply for verification, we collect your affiliation type (NEC or DEAN), registration/membership number and passout year.",
+      "Property & Location Data: We store property coordinates, rates, remarks and supporting documents you voluntarily submit. Live GPS location is accessed only while you actively use the map or the \"Use current location\" button, to help you pinpoint locations.",
+      "# 2. Credential Privacy & Equal Treatment",
+      "NEC and DEAN credentials are handled under identical privacy and verification standards. Your registration or membership number is strictly confidential, visible only to you and platform administrators for verification, and is never displayed in public records or the creator directory.",
+      "# 3. Public Visibility of Records & Documents",
+      "Active Records: Valuation entries you create, including property coordinates, rates, remarks, your display name and your verification badge, are visible to all signed-in users.",
+      "Government Rate Documents: Uploaded rate documents are stored with strict access controls during review and remain hidden from the published library until approved by an administrator.",
+      "# 4. Data Retention, Soft Deletion & Audit Logs",
+      "When you delete a valuation record, it is immediately soft-deleted, removing it from public Records and Map views, while remaining in an administrator-only Recycle Bin. Soft-deleted entries and associated audit logs are retained for dispute resolution, system integrity and administrative review until restored or permanently purged by an administrator.",
+      "# 5. Data Protection & Your Rights",
+      "We do not sell, rent or trade your personal information to third parties. To request access to, correction of, or information about your personal data, contact us at vms.app.nepal@gmail.com.",
     ],
   },
   about: {
     title: "About VMS",
     body: [
-      "VMS Nepal helps engineers and valuators convert land units, calculate fair market and distress values, record field rates on a map, and share government rate documents.",
-      "Built for NEC and DEAN professionals alike, with equal recognition for both.",
-
+      "VMS Nepal is a digital valuation toolkit built for Nepal's registered engineers, land valuators and real estate professionals. It bridges regional land measurement systems with map-based field records to streamline assessments and valuation workflows across the country.",
+      "# Key Capabilities",
+      "Precision Land Unit Conversion: Convert and combine land measurements across the Terai (Bigha-Kattha-Dhur-Kanwa) and Hilly (Ropani-Aana-Paisa-Daam) systems, alongside standard metric and imperial units.",
+      "Valuation Calculations: Compute Fair Market Value (FMV) and Distress Value from government and market rates.",
+      "Verified Field Mapping: Pinpoint property locations on an interactive map, log real-world market rates, and reference field records submitted by peers.",
+      "Government Rate Library: Access, upload and share government rate documents in a central, administrator-verified library.",
+      "# Built for NEC & DEAN Professionals",
+      "VMS is designed for members of both the Nepal Engineering Council (NEC) and the Diploma Engineers Association Nepal (DEAN), recognising both credentials equally under a unified verification standard to foster a trusted, collaborative valuation community.",
     ],
   },
 };
@@ -90,7 +111,7 @@ export function LegalSections() {
               <button aria-label="Close" onClick={() => setOpen(null)} className="tap flex items-center justify-center"><X /></button>
             </div>
             <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm leading-relaxed text-muted-foreground">
-              {doc.body.map((p, i) => <p key={i}>{p}</p>)}
+              {doc.body.map((p, i) => p.startsWith("# ") ? <h3 key={i} className="pt-2 font-semibold text-foreground">{p.slice(2)}</h3> : <p key={i}>{p}</p>)}
             </div>
           </div>
         </>
