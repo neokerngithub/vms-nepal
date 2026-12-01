@@ -58,9 +58,8 @@ function AuthPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center px-6">
-      <div className="flex justify-center"><Emblem /></div>
-      <p className="mt-4 text-center text-xs font-semibold uppercase tracking-widest text-verified">VMS</p>
-      <h1 className="mt-1 text-center text-2xl font-bold">{mode === "in" ? "Sign in to VMS" : "Create VMS account"}</h1>
+      <div className="flex justify-center"><Emblem size={80} /></div>
+      <h1 className="mt-5 text-center text-2xl font-bold">{mode === "in" ? "Sign in to VMS" : "Create VMS account"}</h1>
       <p className="mt-1 text-center text-xs text-muted-foreground">Valuation Management System</p>
       <button onClick={google} className="press tap mt-8 w-full rounded-xl border bg-card font-medium">Continue with Google</button>
       <div className="my-4 text-center text-xs text-muted-foreground">or</div>

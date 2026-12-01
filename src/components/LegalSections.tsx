@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Mail, Moon, Phone, Sun, X } from "lucide-react";
 import { applyTheme, getTheme, type Theme } from "@/lib/theme";
+import { Emblem } from "@/components/Emblem";
 
 const card = "space-y-3 rounded-2xl border bg-card p-5";
 
@@ -63,9 +64,21 @@ export function LegalSections() {
   useEffect(() => setTheme(getTheme()), []);
   useEffect(() => {
     if (!open) return;
-    const prev = document.body.style.overflow;
+    const root = document.documentElement;
+    const prevRootOverflow = root.style.overflow;
+    const prevRootOverscroll = root.style.overscrollBehavior;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+    root.style.overflow = "hidden";
+    root.style.overscrollBehavior = "none";
     document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = prev; };
+    document.body.style.overscrollBehavior = "none";
+    return () => {
+      root.style.overflow = prevRootOverflow;
+      root.style.overscrollBehavior = prevRootOverscroll;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
+    };
   }, [open]);
   const pick = (t: Theme) => { setTheme(t); applyTheme(t); };
   const doc = open ? LEGAL[open] : null;
@@ -112,13 +125,14 @@ export function LegalSections() {
 
       {doc && (
         <>
-          <div className="fixed inset-0 z-40 bg-overlay" onClick={() => setOpen(null)} />
+          <div className="fixed inset-0 z-40 touch-none overscroll-none bg-overlay" onClick={() => setOpen(null)} />
           <div role="dialog" aria-modal="true" aria-label={doc.title} className="fixed inset-x-3 top-16 bottom-20 z-50 mx-auto flex max-w-xl flex-col overscroll-contain rounded-2xl border bg-card">
             <div className="flex items-center justify-between border-b p-4">
               <h2 className="text-lg font-semibold">{doc.title}</h2>
               <button aria-label="Close" onClick={() => setOpen(null)} className="tap flex items-center justify-center"><X /></button>
             </div>
-            <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 text-sm leading-relaxed text-muted-foreground">
+            <div className="flex-1 space-y-3 overflow-y-auto overscroll-none p-4 text-sm leading-relaxed text-muted-foreground">
+              {open === "about" && <div className="flex justify-center pb-2"><Emblem size={56} /></div>}
               {doc.body.map((p, i) => p.startsWith("# ") ? <h3 key={i} className="pt-2 font-semibold text-foreground">{p.slice(2)}</h3> : <p key={i}>{p}</p>)}
             </div>
           </div>

@@ -59,11 +59,24 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
   }, [drive, driveZoom]);
 
   useEffect(() => {
-    const previous = document.body.style.overflow;
+    const root = document.documentElement;
+    const prevRootOverflow = root.style.overflow;
+    const prevRootOverscroll = root.style.overscrollBehavior;
+    const prevBodyOverflow = document.body.style.overflow;
+    const prevBodyOverscroll = document.body.style.overscrollBehavior;
+    root.style.overflow = "hidden";
+    root.style.overscrollBehavior = "none";
     document.body.style.overflow = "hidden";
+    document.body.style.overscrollBehavior = "none";
     const escape = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
     document.addEventListener("keydown", escape);
-    return () => { document.body.style.overflow = previous; document.removeEventListener("keydown", escape); };
+    return () => {
+      root.style.overflow = prevRootOverflow;
+      root.style.overscrollBehavior = prevRootOverscroll;
+      document.body.style.overflow = prevBodyOverflow;
+      document.body.style.overscrollBehavior = prevBodyOverscroll;
+      document.removeEventListener("keydown", escape);
+    };
   }, [onClose]);
 
   return (

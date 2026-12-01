@@ -35,7 +35,7 @@ function Index() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-xl flex-col items-center px-6 py-16 text-center">
-      <Emblem size={80} />
+      <Emblem size={88} />
       <h1 className="mt-8 text-3xl font-bold leading-tight sm:text-4xl">Valuation Management System</h1>
       <p className="mt-4 text-muted-foreground">
         One shared source of truth for land market rates — field records, a universal map, Nepalese unit arithmetic and fair market valuation.

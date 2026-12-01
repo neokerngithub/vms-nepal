@@ -1,10 +1,11 @@
-export function Emblem({ size = 64 }: { size?: number }) {
+import vmsLogoDark from "@/assets/vms-logo-dark.png.asset.json";
+import vmsLogoLight from "@/assets/vms-logo-light.png.asset.json";
+
+export function Emblem({ size = 64, className = "" }: { size?: number; className?: string }) {
   return (
-    <div
-      className="bg-brand shadow-glow flex items-center justify-center rounded-2xl font-display font-bold text-primary-foreground"
-      style={{ width: size, height: size, fontSize: size * 0.5 }}
-    >
-      V
-    </div>
+    <span className={`inline-flex shrink-0 items-center justify-center select-none ${className}`} style={{ height: size }}>
+      <img src={vmsLogoDark.url} alt="VMS Nepal" className="hidden h-full w-auto object-contain dark:block" draggable={false} />
+      <img src={vmsLogoLight.url} alt="VMS Nepal" className="block h-full w-auto object-contain dark:hidden" draggable={false} />
+    </span>
   );
 }

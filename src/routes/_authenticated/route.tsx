@@ -10,6 +10,7 @@ import { RecordsList } from "@/components/records/RecordsList";
 import { RecordDetail, RecordForm, ReportDialog } from "@/components/records/RecordSheets";
 import { useRecords } from "@/lib/records";
 import { ui, useUI } from "@/lib/ui-store";
+import { Emblem } from "@/components/Emblem";
 
 const MapView = lazy(() => import("@/components/map/MapView"));
 import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
@@ -65,7 +66,7 @@ function Shell() {
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-border/80 bg-card/90 backdrop-blur-xl shadow-sm px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         {isTab ? (
-          <span className="px-2 font-display text-base font-bold text-brand">VMS</span>
+          <span className="flex items-center px-1.5"><Emblem size={28} /></span>
         ) : (
           <button aria-label="Back" className="tap press flex items-center justify-center rounded-full" onClick={() => router.navigate({ to: lastTab.current })}><ArrowLeft /></button>
         )}
