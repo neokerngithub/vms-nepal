@@ -74,28 +74,48 @@ export function breakdown(sqft: number, sys: CompoundSystem, t: TeraiSystem = "s
       rest = Math.max(0, rest - whole * size);
     }
   });
+  const lastMax = sys === "terai" ? (t === "standard" ? 4 : 16) : 4;
+  const bases = sys === "terai" ? [Infinity, 20, 20, lastMax] : [Infinity, 16, 4, lastMax];
+  if (Math.round(out[3]! * 10000) / 10000 >= bases[3]!) {
+    out[3] = 0;
+    for (let i = 2; i >= 0; i--) {
+      out[i] = out[i]! + 1;
+      if (out[i]! >= bases[i]!) out[i] = 0;
+      else break;
+    }
+  }
   return out;
 }
 
 export function formatBreakdown(sqft: number, sys: CompoundSystem, t: TeraiSystem = "standard"): string {
   const b = breakdown(sqft, sys, t);
-  const sign = sqft < 0 ? "-" : "";
-  return sign + b.map((n, i) => (i === b.length - 1 ? n.toFixed(4) : String(n))).join("-");
+  const sign = sqft < -1e-9 ? "-" : "";
+  return sign + b.map((n, i) => {
+    if (i !== b.length - 1) return String(n);
+    const rounded = Math.round(n * 10000) / 10000;
+    return Math.abs(rounded - Math.round(rounded)) < 1e-4 ? String(Math.round(rounded)) : String(rounded);
+  }).join("-");
 }
 
 export type ArithRow = { sign: 1 | -1; kind: "unit" | CompoundSystem; value: string; unit: UnitId };
 
 export function rowSqFt(r: ArithRow, t: TeraiSystem = "standard"): number | null {
-  if (r.value.trim() === "") return 0;
+  const trimmed = r.value.trim();
+  if (trimmed === "") return 0;
   if (r.kind === "unit") {
-    const n = Number(r.value);
+    if (trimmed.includes("-")) {
+      const sys: CompoundSystem = HILLY.includes(r.unit) ? "hilly" : "terai";
+      return parseCompound(trimmed, sys, t);
+    }
+    const n = Number(trimmed);
     return Number.isFinite(n) ? toSqFt(n, r.unit, t) : null;
   }
-  return parseCompound(r.value, r.kind, t);
+  return parseCompound(trimmed, r.kind, t);
 }
 
 export function sumRows(rows: ArithRow[], t: TeraiSystem = "standard"): number {
-  return rows.reduce((acc, r) => acc + r.sign * (rowSqFt(r, t) ?? 0), 0);
+  const sum = rows.reduce((acc, r) => acc + r.sign * (rowSqFt(r, t) ?? 0), 0);
+  return Math.abs(sum) < 1e-9 ? 0 : sum;
 }
 
 // ---------- Valuation ----------

@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { FileText, Link2, Plus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { useMe } from "@/lib/auth";
+import { canContributeRates, useMe } from "@/lib/auth";
 import { DEFAULT_FISCAL_YEAR, FISCAL_YEARS, isDuplicateRate, rateDocUrl, ratesKey, useRates, type GovRate } from "@/lib/rates";
 import { DocViewer } from "@/components/DocViewer";
 import { driveEmbed } from "@/lib/drive";
@@ -27,6 +27,7 @@ function RatesPage() {
   const offices = useMemo(() => [...new Set(rows.filter((r) => r.approval_status === "approved").map((r) => r.district_office))].sort(), [rows]);
   const list = rows.filter((r) => r.approval_status === "approved" && r.fiscal_year === year && (!office || r.district_office === office));
   const mine = rows.filter((r) => r.submitted_by === me?.user.id && !me?.isAdmin);
+  const allowContribute = !!me && canContributeRates(me.roles, me.profile?.verification_status);
 
   async function open(r: GovRate) {
     const url = await rateDocUrl(r);
@@ -45,9 +46,15 @@ function RatesPage() {
         </select>
       </div>
 
-      <button onClick={() => setAdding(true)} className="bg-brand press tap flex w-full items-center justify-center gap-2 rounded-xl font-semibold text-primary-foreground">
-        <Plus className="h-5 w-5" />Contribute rates
-      </button>
+      {allowContribute ? (
+        <button onClick={() => setAdding(true)} className="bg-brand press tap flex w-full items-center justify-center gap-2 rounded-xl font-semibold text-primary-foreground">
+          <Plus className="h-5 w-5" />Contribute rates
+        </button>
+      ) : (
+        <p className="rounded-xl border bg-card px-4 py-3 text-center text-xs text-muted-foreground">
+          Only verified valuators and administrators can contribute government rates.
+        </p>
+      )}
 
       <div className="space-y-2">
         {list.length === 0 && <p className="py-6 text-center text-muted-foreground">No published rates for {year}.</p>}
@@ -61,7 +68,7 @@ function RatesPage() {
         </section>
       )}
 
-      {adding && <ContributeSheet rows={rows} isAdmin={!!me?.isAdmin} userId={me?.user.id ?? ""} onClose={() => setAdding(false)} />}
+      {adding && allowContribute && <ContributeSheet rows={rows} isAdmin={!!me?.isAdmin} userId={me?.user.id ?? ""} onClose={() => setAdding(false)} />}
       {viewing && <DocViewer {...viewing} onClose={() => setViewing(null)} />}
     </div>
   );

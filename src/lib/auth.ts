@@ -35,3 +35,8 @@ export function can(roles: AppRole[], action: "read" | "create_record" | "modera
   if (action === "create_record") return roles.includes("valuator") || roles.includes("admin");
   return roles.includes("admin");
 }
+
+/** Only verified valuators and administrators can contribute government rates. */
+export function canContributeRates(roles: AppRole[], verificationStatus?: string | null) {
+  return roles.includes("admin") || (roles.includes("valuator") && verificationStatus === "verified");
+}

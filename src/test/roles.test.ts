@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { can } from "@/lib/auth";
+import { can, canContributeRates } from "@/lib/auth";
 
 describe("role-based access", () => {
   it("guests are read-only", () => {
@@ -12,5 +12,11 @@ describe("role-based access", () => {
   });
   it("admins can moderate", () => {
     expect(can(["admin"], "moderate")).toBe(true);
+  });
+  it("only verified valuators and admins can contribute government rates", () => {
+    expect(canContributeRates(["guest"], "unverified")).toBe(false);
+    expect(canContributeRates(["valuator"], "pending_approval")).toBe(false);
+    expect(canContributeRates(["valuator"], "verified")).toBe(true);
+    expect(canContributeRates(["admin"], "unverified")).toBe(true);
   });
 });

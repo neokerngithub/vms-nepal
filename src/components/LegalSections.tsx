@@ -61,6 +61,12 @@ export function LegalSections() {
   const [theme, setTheme] = useState<Theme>("dark");
   const [open, setOpen] = useState<string | null>(null);
   useEffect(() => setTheme(getTheme()), []);
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = prev; };
+  }, [open]);
   const pick = (t: Theme) => { setTheme(t); applyTheme(t); };
   const doc = open ? LEGAL[open] : null;
 
@@ -89,7 +95,7 @@ export function LegalSections() {
           <li><strong className="text-foreground">Guest:</strong> view records, map pins, converters and published rates.</li>
           <li><strong className="text-foreground">Valuator:</strong> create, edit and manage your own records.</li>
           <li><strong className="text-foreground">Admin:</strong> moderate all content, approve NEC / DEAN verification, publish rates.</li>
-          <li>Anyone signed in can contribute rates (reviewed by an admin) and report inaccurate records with a short description.</li>
+          <li>Verified valuators and administrators can contribute government rates (non-admin submissions are reviewed by an admin), and anyone signed in can report inaccurate records with a short description.</li>
         </ul>
       </section>
 
@@ -102,15 +108,17 @@ export function LegalSections() {
         </div>
       </section>
 
+      <p className="pt-1 text-center text-xs text-muted-foreground">VMS V2.0 (Build 2026.11)</p>
+
       {doc && (
         <>
           <div className="fixed inset-0 z-40 bg-overlay" onClick={() => setOpen(null)} />
-          <div role="dialog" aria-label={doc.title} className="fixed inset-x-3 top-16 bottom-20 z-50 mx-auto flex max-w-xl flex-col rounded-2xl border bg-card">
+          <div role="dialog" aria-modal="true" aria-label={doc.title} className="fixed inset-x-3 top-16 bottom-20 z-50 mx-auto flex max-w-xl flex-col overscroll-contain rounded-2xl border bg-card">
             <div className="flex items-center justify-between border-b p-4">
               <h2 className="text-lg font-semibold">{doc.title}</h2>
               <button aria-label="Close" onClick={() => setOpen(null)} className="tap flex items-center justify-center"><X /></button>
             </div>
-            <div className="flex-1 space-y-3 overflow-y-auto p-4 text-sm leading-relaxed text-muted-foreground">
+            <div className="flex-1 space-y-3 overflow-y-auto overscroll-contain p-4 text-sm leading-relaxed text-muted-foreground">
               {doc.body.map((p, i) => p.startsWith("# ") ? <h3 key={i} className="pt-2 font-semibold text-foreground">{p.slice(2)}</h3> : <p key={i}>{p}</p>)}
             </div>
           </div>

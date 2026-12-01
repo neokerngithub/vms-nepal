@@ -19,16 +19,17 @@ export type Database = {
           action: string
           actor_id: string | null
           created_at: string
-          details: Json
+          details: NonNullable<Json>
           entity_id: string
           entity_type: string
           id: string
         }
+        ComputedFields: never
         Insert: {
           action: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           entity_id: string
           entity_type: string
           id?: string
@@ -37,7 +38,7 @@ export type Database = {
           action?: string
           actor_id?: string | null
           created_at?: string
-          details?: Json
+          details?: NonNullable<Json>
           entity_id?: string
           entity_type?: string
           id?: string
@@ -56,6 +57,7 @@ export type Database = {
           submitted_by: string
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           approval_status?: string
           created_at?: string
@@ -97,6 +99,7 @@ export type Database = {
             | null
           verified_at: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           created_at?: string
@@ -140,6 +143,7 @@ export type Database = {
           reporter_id: string
           resolved: boolean
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           description: string
@@ -190,6 +194,7 @@ export type Database = {
           updated_at: string
           ward: string
         }
+        ComputedFields: never
         Insert: {
           address?: string
           area_type?: string
@@ -244,6 +249,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
@@ -265,6 +271,7 @@ export type Database = {
           id: string | null
           is_verified: boolean | null
         }
+        ComputedFields: never
         Insert: {
           avatar_url?: string | null
           full_name?: string | null
@@ -281,7 +288,7 @@ export type Database = {
       }
     }
     Functions: {
-      admin_overview: { Args: never; Returns: Json }
+      admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_permanently_delete_record: {
         Args: { _record_id: string }
         Returns: undefined
@@ -294,6 +301,7 @@ export type Database = {
         Args: { _confirmed: string; _email: string; _id: string }
         Returns: undefined
       }
+      can_contribute_rates: { Args: { _user_id: string }; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

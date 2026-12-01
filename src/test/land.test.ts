@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breakdown, parseCompound, sumRows, toSqFt, unitSqFt, valuate } from "@/lib/land";
+import { breakdown, formatBreakdown, parseCompound, sumRows, toSqFt, unitSqFt, valuate } from "@/lib/land";
 
 describe("Nepalese land units", () => {
   it("Terai standard: 1 Kanwa = 45.5625 sq ft", () => expect(unitSqFt("kanwa", "standard")).toBe(45.5625));
@@ -18,6 +18,31 @@ describe("Nepalese land units", () => {
       { sign: -1, kind: "hilly", value: "0-4", unit: "sqft" },
     ]);
     expect(total.toFixed(4)).toBe("4107.0000");
+  });
+  it("handles 4-kanwa and 16-kanwa addition, subtraction, carry, and dash auto-detect", () => {
+    const add4 = sumRows([
+      { sign: 1, kind: "unit", value: "0-1-10-3", unit: "kattha" },
+      { sign: 1, kind: "terai", value: "0-0-10-2", unit: "kattha" },
+    ], "standard");
+    expect(formatBreakdown(add4, "terai", "standard")).toBe("0-2-1-1");
+
+    const sub4 = sumRows([
+      { sign: 1, kind: "terai", value: "0-1-10-2", unit: "kattha" },
+      { sign: -1, kind: "terai", value: "0-0-12-3", unit: "kattha" },
+    ], "standard");
+    expect(formatBreakdown(sub4, "terai", "standard")).toBe("0-0-17-3");
+
+    const sub16 = sumRows([
+      { sign: 1, kind: "terai", value: "0-1-10-2", unit: "kattha" },
+      { sign: -1, kind: "terai", value: "0-0-12-3", unit: "kattha" },
+    ], "alternate");
+    expect(formatBreakdown(sub16, "terai", "alternate")).toBe("0-0-17-15");
+
+    const zero = sumRows([
+      { sign: 1, kind: "unit", value: "1", unit: "dhur" },
+      { sign: -1, kind: "unit", value: "16", unit: "kanwa" },
+    ], "alternate");
+    expect(zero).toBe(0);
   });
 });
 

@@ -117,12 +117,12 @@ export function Converter() {
               return (
                 <div key={i} className="grid grid-cols-[44px_1fr_1fr_44px] gap-2">
                   <button onClick={() => upd(i, { sign: r.sign === 1 ? -1 : 1 })} className="press tap rounded-xl border bg-background text-lg font-bold text-verified">{r.sign === 1 ? "+" : "−"}</button>
-                  <input className={`${field} ${bad ? "border-destructive" : ""}`} value={r.value} onChange={(e) => upd(i, { value: e.target.value })} placeholder={r.kind === "unit" ? "e.g. 3.5" : r.kind === "hilly" ? "R-A-P-D" : "B-K-D-K"} />
+                  <input className={`${field} ${bad ? "border-destructive" : ""}`} value={r.value} onChange={(e) => upd(i, { value: e.target.value })} placeholder={r.kind === "unit" ? "e.g. 3.5" : r.kind === "hilly" ? "e.g. 0-4-2-1" : "e.g. 0-1-10-2"} />
                   <select className={field} value={r.kind === "unit" ? r.unit : r.kind} onChange={(e) => {
                     const v = e.target.value;
                     if (v === "terai" || v === "hilly") upd(i, { kind: v }); else upd(i, { kind: "unit", unit: v as UnitId });
                   }}>
-                    <optgroup label="Compound"><option value="hilly">R-A-P-D</option><option value="terai">B-K-D-K</option></optgroup>
+                    <optgroup label="Compound"><option value="terai">B-K-D-K</option><option value="hilly">R-A-P-D</option></optgroup>
                     {UNITS.map((u) => <option key={u.id} value={u.id}>{u.label}</option>)}
                   </select>
                   <button aria-label="Remove row" onClick={() => setRows((x) => x.filter((_, j) => j !== i))} disabled={rows.length <= 1} className="press tap flex items-center justify-center rounded-xl border bg-background text-muted-foreground disabled:opacity-40"><Trash2 className="h-4 w-4" /></button>

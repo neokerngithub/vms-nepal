@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useEffect, useState, type ReactNode } from "react";
+import { Component, lazy, Suspense, useEffect, useRef, useState, type ReactNode } from "react";
 import { TransformComponent, TransformWrapper } from "react-zoom-pan-pinch";
 import { ExternalLink, Minus, Plus, RotateCcw, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -20,6 +20,8 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
   const [hydrated, setHydrated] = useState(false);
   const [driveZoom, setDriveZoom] = useState(1);
   const drive = driveEmbed(url);
+  const driveWrapRef = useRef<HTMLDivElement>(null);
+  const pinchRef = useRef<{ dist: number; zoom: number } | null>(null);
 
   useEffect(() => {
     setHydrated(true);
@@ -27,6 +29,34 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
     setGoogle(false);
     setDriveZoom(1);
   }, [url]);
+
+  useEffect(() => {
+    const el = driveWrapRef.current;
+    if (!drive || !el) return;
+    const dist = (t: TouchList) => Math.hypot(t[0]!.clientX - t[1]!.clientX, t[0]!.clientY - t[1]!.clientY);
+    const onStart = (e: TouchEvent) => {
+      if (e.touches.length === 2) {
+        pinchRef.current = { dist: dist(e.touches), zoom: driveZoom };
+      }
+    };
+    const onMove = (e: TouchEvent) => {
+      if (e.touches.length === 2 && pinchRef.current && pinchRef.current.dist > 0) {
+        e.preventDefault();
+        const scale = dist(e.touches) / pinchRef.current.dist;
+        const next = Math.min(4, Math.max(1, +(pinchRef.current.zoom * scale).toFixed(2)));
+        setDriveZoom(next);
+      }
+    };
+    const onEnd = () => { pinchRef.current = null; };
+    el.addEventListener("touchstart", onStart, { passive: true });
+    el.addEventListener("touchmove", onMove, { passive: false });
+    el.addEventListener("touchend", onEnd, { passive: true });
+    return () => {
+      el.removeEventListener("touchstart", onStart);
+      el.removeEventListener("touchmove", onMove);
+      el.removeEventListener("touchend", onEnd);
+    };
+  }, [drive, driveZoom]);
 
   useEffect(() => {
     const previous = document.body.style.overflow;
@@ -37,8 +67,8 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
   }, [onClose]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[1040] flex flex-col bg-background" style={{ paddingBottom: "calc(5.5rem + env(safe-area-inset-bottom))", paddingTop: "env(safe-area-inset-top)" }}>
-      <TransformWrapper key={url} minScale={0.5} maxScale={6} wheel={{ disabled: true }} doubleClick={{ mode: "zoomIn" }} panning={{ excluded: ["iframe"] }}>
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[1040] flex flex-col bg-background touch-manipulation" style={{ paddingBottom: "calc(5.5rem + env(safe-area-inset-bottom))", paddingTop: "env(safe-area-inset-top)" }}>
+      <TransformWrapper key={url} minScale={0.5} maxScale={6} wheel={{ disabled: true }} pinch={{ disabled: false }} doubleClick={{ mode: "zoomIn" }} panning={{ excluded: ["iframe"] }}>
         {({ zoomIn, zoomOut, resetTransform }) => (
           <>
             <header className="flex h-12 shrink-0 items-center gap-2 border-b bg-card px-2">
@@ -54,7 +84,7 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
               <Button asChild className="tap press bg-brand text-primary-foreground px-3 text-xs"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink />{drive ? "Open in Google Drive" : /\.pdf(?:\?|$)/i.test(url) ? "Download PDF" : "Open Link"}</a></Button>
             </div>
             <div className="relative min-h-0 flex-1 overflow-auto overscroll-contain bg-background">
-              {drive ? <div className="h-full w-full overflow-auto">
+              {drive ? <div ref={driveWrapRef} className="h-full w-full overflow-auto overscroll-contain" style={{ touchAction: "pan-x pan-y" }}>
                 <div style={{ width: `${driveZoom * 100}%`, height: `${driveZoom * 100}%`, minHeight: "70vh" }} className="relative flex flex-col overflow-hidden">
                   <iframe title={`${title} — Google Drive`} src={drive.embedUrl} allow="autoplay" referrerPolicy="no-referrer" className="w-full flex-1 border-0 bg-background" style={drive.kind === "file" ? { marginTop: -56, height: "calc(100% + 56px)" } : undefined} />
                 </div>
@@ -66,7 +96,7 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
                   <Button asChild className="tap press bg-brand w-full text-primary-foreground"><a href={url} target="_blank" rel="noopener noreferrer"><ExternalLink />Download PDF / Open Link</a></Button>
                 </div>
                 {google && <iframe title={`${title} — Google Docs Viewer`} src={`https://docs.google.com/gview?embedded=true&url=${encodeURIComponent(url)}`} referrerPolicy="no-referrer" className="min-h-0 w-full flex-1 border-0" />}
-              </div> : <TransformComponent wrapperStyle={{ width: "100%", height: "auto" }} contentStyle={{ width: "100%" }}>
+              </div> : <TransformComponent wrapperStyle={{ width: "100%", height: "100%", touchAction: "none" }} contentStyle={{ width: "100%" }}>
                 <div className="w-full p-2">
                   {hydrated && <PdfBoundary key={url} onError={() => setFailed(true)}><Suspense fallback={<p role="status" className="p-6 text-center text-muted-foreground">Loading document…</p>}><PdfDocument url={url} onError={() => setFailed(true)} /></Suspense></PdfBoundary>}
                 </div>
