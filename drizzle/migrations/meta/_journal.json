@@ -43,6 +43,13 @@
       "when": 1796137475144,
       "tag": "0005_restrict_rate_contributions",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796170296001,
+      "tag": "0006_db_optimization_and_security",
+      "breakpoints": true
     }
   ]
 }
