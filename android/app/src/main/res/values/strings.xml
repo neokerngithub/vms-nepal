@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">VMS Nepal</string>
+    <string name="title_activity_main">VMS Nepal</string>
+    <string name="package_name">com.vms.meae</string>
+    <string name="custom_url_scheme">com.vms.meae</string>
+</resources>

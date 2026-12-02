@@ -6,9 +6,10 @@ type State = {
   form: null | { record?: PropertyRecord; coords?: { lat: number; lng: number }; location?: LocationFields };
   detailId: string | null;
   reportId: string | null;
+  doc: null | { url: string; title: string };
   flyTo: null | { lat: number; lng: number; at: number };
 };
-let state: State = { form: null, detailId: null, reportId: null, flyTo: null };
+let state: State = { form: null, detailId: null, reportId: null, doc: null, flyTo: null };
 const subs = new Set<() => void>();
 
 export const ui = {

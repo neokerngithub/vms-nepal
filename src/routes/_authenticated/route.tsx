@@ -11,6 +11,7 @@ import { RecordDetail, RecordForm, ReportDialog } from "@/components/records/Rec
 import { useRecords } from "@/lib/records";
 import { ui, useUI } from "@/lib/ui-store";
 import { Emblem } from "@/components/Emblem";
+import { DocViewer } from "@/components/DocViewer";
 
 const MapView = lazy(() => import("@/components/map/MapView"));
 import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
@@ -48,9 +49,10 @@ function Shell() {
   const isTab = tabs.some((t) => t.to === pathname);
   if (isTab) lastTab.current = pathname;
 
-  const { detailId, form, reportId } = useUI();
+  const { detailId, form, reportId, doc } = useUI();
   const sheetOpen = !!(detailId || form || reportId);
-  useEffect(() => { setSheet(false); ui.set({ detailId: null, form: null, reportId: null }); }, [pathname]);
+  useEffect(() => { setSheet(false); ui.set({ detailId: null, form: null, reportId: null, doc: null }); }, [pathname]);
+  useEffect(() => { if (doc) setSheet(false); }, [doc]);
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -84,7 +86,7 @@ function Shell() {
         {!isTab && <div key={pathname} className="tab-in"><Outlet /></div>}
       </main>
 
-      {(pathname !== "/map" || sheetOpen) && <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[1050] h-28 bg-gradient-to-t from-background via-background/85 to-transparent" />}
+      {(pathname !== "/map" || sheetOpen) && !doc && <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[1050] h-28 bg-gradient-to-t from-background via-background/85 to-transparent" />}
       <nav className="fixed inset-x-0 z-[1100] mx-auto flex max-w-lg items-center gap-2 px-3" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
         <div className="relative grid h-14 flex-1 grid-cols-3 rounded-full border border-border/80 bg-card/90 backdrop-blur-xl p-1 shadow-2xl">
           {(() => { const i = tabs.findIndex((t) => t.to === pathname); return (
@@ -93,7 +95,7 @@ function Shell() {
           {tabs.map(({ to, label, icon: Icon }) => {
             const active = pathname === to && !sheet;
             return (
-              <Link key={to} to={to} onClick={() => { setSheet(false); ui.set({ detailId: null, form: null, reportId: null }); }} className={`press relative z-10 flex flex-col items-center justify-center rounded-full transition-colors duration-300 text-xs font-semibold ${active ? "text-primary-foreground" : "text-muted-foreground"}`}>
+              <Link key={to} to={to} onClick={() => { setSheet(false); ui.set({ detailId: null, form: null, reportId: null, doc: null }); }} className={`press relative z-10 flex flex-col items-center justify-center rounded-full transition-colors duration-300 text-xs font-semibold ${active ? "text-primary-foreground" : "text-muted-foreground"}`}>
                 <Icon className="h-5 w-5" /><span>{label}</span>
               </Link>
             );
@@ -107,11 +109,12 @@ function Shell() {
       <RecordForm />
       <RecordDetail />
       <ReportDialog />
+      {doc && <DocViewer {...doc} onClose={() => ui.set({ doc: null })} />}
 
       {sheet && (
         <>
-          <div className="fixed inset-0 z-40 bg-overlay" onClick={() => setSheet(false)} />
-          <div role="dialog" aria-label="Account and menu" className="sheet-up fixed inset-x-3 z-50 mx-auto max-h-[70vh] max-w-md overflow-y-auto rounded-3xl border border-border/60 bg-card/90 backdrop-blur-xl p-4 shadow-xl" style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.25rem)" }}>
+          <div className="fixed inset-0 z-[1080] bg-overlay" onClick={() => setSheet(false)} />
+          <div role="dialog" aria-label="Account and menu" className="sheet-up fixed inset-x-3 z-[1150] mx-auto max-h-[70vh] max-w-md overflow-y-auto rounded-3xl border border-border/60 bg-card/90 backdrop-blur-xl p-4 shadow-xl" style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.25rem)" }}>
             <div className="flex items-center gap-3 rounded-2xl bg-secondary p-3">
               <Avatar url={me?.profile?.avatar_url} name={name} size={48} />
               <div className="min-w-0 flex-1">
@@ -127,10 +130,10 @@ function Shell() {
               </div>
             </div>
             <div className="mt-3 flex flex-col gap-1">
-              <SheetLink to="/rates" icon={Landmark} label="Government Rates Library" />
-              <SheetLink to="/calculator" icon={Calculator} label="Advanced Calculator" />
-              <SheetLink to="/settings" icon={Settings} label="Settings" />
-              {me?.isAdmin && <SheetLink to="/admin" icon={Shield} label="Admin Console" />}
+              <SheetLink to="/rates" icon={Landmark} label="Government Rates Library" onSelect={() => setSheet(false)} />
+              <SheetLink to="/calculator" icon={Calculator} label="Advanced Calculator" onSelect={() => setSheet(false)} />
+              <SheetLink to="/settings" icon={Settings} label="Settings" onSelect={() => setSheet(false)} />
+              {me?.isAdmin && <SheetLink to="/admin" icon={Shield} label="Admin Console" onSelect={() => setSheet(false)} />}
             </div>
             <button onClick={signOut} className="press tap mt-3 flex w-full items-center justify-center gap-2 rounded-full border font-medium">
               <LogOut className="h-4 w-4" />Sign Out
@@ -142,9 +145,9 @@ function Shell() {
   );
 }
 
-function SheetLink({ to, icon: Icon, label }: { to: "/calculator" | "/rates" | "/admin" | "/settings"; icon: typeof Map; label: string }) {
+function SheetLink({ to, icon: Icon, label, onSelect }: { to: "/calculator" | "/rates" | "/admin" | "/settings"; icon: typeof Map; label: string; onSelect: () => void }) {
   return (
-    <Link to={to} className="press tap flex items-center gap-3 rounded-full px-4 font-medium hover:bg-secondary">
+    <Link to={to} onClick={onSelect} className="press tap flex items-center gap-3 rounded-full px-4 font-medium hover:bg-secondary">
       <Icon className="h-5 w-5 text-primary" /><span className="flex-1">{label}</span><ChevronRight className="h-4 w-4 text-muted-foreground" />
     </Link>
   );

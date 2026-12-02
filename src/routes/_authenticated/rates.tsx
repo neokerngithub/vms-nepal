@@ -5,8 +5,8 @@ import { FileText, Link2, Plus, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { canContributeRates, useMe } from "@/lib/auth";
 import { DEFAULT_FISCAL_YEAR, FISCAL_YEARS, isDuplicateRate, rateDocUrl, ratesKey, useRates, type GovRate } from "@/lib/rates";
-import { DocViewer } from "@/components/DocViewer";
 import { driveEmbed } from "@/lib/drive";
+import { ui } from "@/lib/ui-store";
 
 export const Route = createFileRoute("/_authenticated/rates")({
   head: () => ({ meta: [{ title: "Government Rates Library — VMS" }, { name: "description", content: "District government land valuation rates by fiscal year" }, { property: "og:title", content: "Government Rates Library — VMS" }, { property: "og:description", content: "District government land valuation rates by fiscal year" }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }] }),
@@ -22,7 +22,6 @@ function RatesPage() {
   const [year, setYear] = useState(DEFAULT_FISCAL_YEAR);
   const [office, setOffice] = useState("");
   const [adding, setAdding] = useState(false);
-  const [viewing, setViewing] = useState<{ url: string; title: string } | null>(null);
 
   const offices = useMemo(() => [...new Set(rows.filter((r) => r.approval_status === "approved").map((r) => r.district_office))].sort(), [rows]);
   const list = rows.filter((r) => r.approval_status === "approved" && r.fiscal_year === year && (!office || r.district_office === office));
@@ -31,7 +30,7 @@ function RatesPage() {
 
   async function open(r: GovRate) {
     const url = await rateDocUrl(r);
-    if (url) setViewing({ url, title: `${r.district_office} · ${r.fiscal_year}` });
+    if (url) ui.set({ doc: { url, title: `${r.district_office} · ${r.fiscal_year}` } });
   }
 
   return (
@@ -69,7 +68,6 @@ function RatesPage() {
       )}
 
       {adding && allowContribute && <ContributeSheet rows={rows} isAdmin={!!me?.isAdmin} userId={me?.user.id ?? ""} onClose={() => setAdding(false)} />}
-      {viewing && <DocViewer {...viewing} onClose={() => setViewing(null)} />}
     </div>
   );
 }

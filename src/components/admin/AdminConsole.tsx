@@ -4,7 +4,6 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { Activity, Archive, ArrowRight, Check, FileText, Flag, LayoutDashboard, Pencil, RotateCcw, ShieldCheck, Trash2, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
-import { DocViewer } from "@/components/DocViewer";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { canPermanentlyDelete, overviewMetrics, recentRecords, valuatorDirectory, type AdminOverview, type DirectoryFilter } from "@/lib/admin";
@@ -52,7 +51,6 @@ export function AdminConsole() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [viewing, setViewing] = useState<{ url: string; title: string } | null>(null);
   const [editing, setEditing] = useState<GovRate | null>(null);
   const [deleting, setDeleting] = useState<RecordRow | null>(null);
   const [page, setPage] = useState(0);
@@ -79,7 +77,7 @@ export function AdminConsole() {
   }
   async function openRate(r: GovRate) {
     setError(null);
-    try { const url = await rateDocUrl(r); if (!url) throw new Error("The document is unavailable."); setViewing({ url, title: `${r.district_office} · ${r.fiscal_year}` }); }
+    try { const url = await rateDocUrl(r); if (!url) throw new Error("The document is unavailable."); ui.set({ doc: { url, title: `${r.district_office} · ${r.fiscal_year}` } }); }
     catch (e) { setError(e instanceof Error ? e.message : "Unable to open document."); }
   }
   const jump = (target: Hub) => { setHub(target); setTab("moderation"); setNotice(null); setError(null); };
@@ -128,7 +126,6 @@ export function AdminConsole() {
       {hub === "bin" && <Section title="Recycle bin" count={bin.length}>{!bin.length && <Empty>The recycle bin is empty.</Empty>}{bin.map((r) => <article key={r.id} className="space-y-3 rounded-lg border bg-card p-4"><h3 className="break-words font-semibold">{location(r)}</h3><p className="text-sm text-muted-foreground">{r.district} · {userName(r.created_by)} · {timestamp(r.updated_at)}</p><p className="break-all text-xs text-muted-foreground">{r.id}</p>{recordControls(r)}<div className="flex flex-wrap gap-2"><Button disabled={busy} variant="outline" className="tap" onClick={() => act(() => supabase.from("records").update({ status: "active", is_deleted: false }).eq("id", r.id).select().single(), "Record restored to public view.")}><RotateCcw />Restore</Button><Button disabled={busy || !canPermanentlyDelete(r)} variant="destructive" className="tap" onClick={() => setDeleting(r)}><Trash2 />Permanently Delete</Button></div></article>)}</Section>}
       {hub === "audit" && <Section title="Audit log" count={audit.data?.count}>{audit.isPending ? <Empty>Loading audit history…</Empty> : audit.error ? <p role="alert" className="text-destructive">Unable to load audit history.</p> : <><div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b text-xs text-muted-foreground"><tr>{["User", "Action", "Entity ID", "Timestamp"].map((label) => <th className="px-3 py-3 font-medium" key={label}>{label}</th>)}</tr></thead><tbody className="divide-y">{audit.data?.rows.map((log) => <tr key={log.id}><td className="min-w-36 px-3 py-3">{userName(log.actor_id)}</td><td className="px-3 py-3"><p className="whitespace-nowrap">{log.action.replaceAll("_", " ")}</p><p className="text-xs text-muted-foreground">{log.entity_type}</p></td><td className="px-3 py-3 font-mono text-xs">{log.entity_id}</td><td className="whitespace-nowrap px-3 py-3 text-xs text-muted-foreground">{timestamp(log.created_at)}</td></tr>)}</tbody></table></div>{audit.data?.rows.length === 0 && <Empty>No audit entries yet.</Empty>}<div className="flex items-center justify-between gap-2"><Button className="tap" variant="outline" disabled={!page} onClick={() => setPage((p) => p - 1)}>Newer</Button><span className="text-xs text-muted-foreground">Page {page + 1}</span><Button className="tap" variant="outline" disabled={(page + 1) * 50 >= (audit.data?.count ?? 0)} onClick={() => setPage((p) => p + 1)}>Older</Button></div></>}</Section>}
     </div>}
-    {viewing && <DocViewer {...viewing} onClose={() => setViewing(null)} />}
     {editing && <RateEdit rate={editing} busy={busy} onClose={() => setEditing(null)} onSave={async (payload) => { if (await act(() => supabase.from("gov_rates").update(payload).eq("id", editing.id).select().single(), "Rate submission updated.")) setEditing(null); }} />}
     {deleting && <Modal title="Permanently delete record?" description="This cannot be undone. The property and its reports will be removed. Audit history will be retained." onClose={() => setDeleting(null)}><p className="mb-4 break-words font-semibold">{location(deleting)}</p><div className="flex flex-wrap gap-2"><Button className="tap" variant="outline" disabled={busy} onClick={() => setDeleting(null)}>Cancel</Button><Button className="tap" variant="destructive" disabled={busy} onClick={async () => { if (await act(() => supabase.rpc("admin_permanently_delete_record", { _record_id: deleting.id }), "Record permanently deleted; audit history retained.")) setDeleting(null); }}><Trash2 />Confirm permanent deletion</Button></div></Modal>}
   </div>;

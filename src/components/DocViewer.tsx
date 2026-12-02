@@ -80,7 +80,7 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
   }, [onClose]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[1040] flex flex-col bg-background touch-manipulation" style={{ paddingBottom: "calc(5.5rem + env(safe-area-inset-bottom))", paddingTop: "env(safe-area-inset-top)" }}>
+    <div role="dialog" aria-modal="true" aria-label={title} className="fixed inset-0 z-[1040] flex flex-col bg-background touch-manipulation" style={{ paddingBottom: "calc(6.25rem + env(safe-area-inset-bottom))", paddingTop: "env(safe-area-inset-top)" }}>
       <TransformWrapper key={url} minScale={0.5} maxScale={6} wheel={{ disabled: true }} pinch={{ disabled: false }} doubleClick={{ mode: "zoomIn" }} panning={{ excluded: ["iframe"] }}>
         {({ zoomIn, zoomOut, resetTransform }) => (
           <>
@@ -98,7 +98,7 @@ export function DocViewer({ url, title, onClose }: { url: string; title: string;
             </div>
             <div className="relative min-h-0 flex-1 overflow-auto overscroll-contain bg-background">
               {drive ? <div ref={driveWrapRef} className="h-full w-full overflow-auto overscroll-contain" style={{ touchAction: "pan-x pan-y" }}>
-                <div style={{ width: `${driveZoom * 100}%`, height: `${driveZoom * 100}%`, minHeight: "70vh" }} className="relative flex flex-col overflow-hidden">
+                <div style={{ width: `${driveZoom * 100}%`, height: `${driveZoom * 100}%`, minHeight: "100%" }} className="relative flex flex-col overflow-hidden">
                   <iframe title={`${title} — Google Drive`} src={drive.embedUrl} allow="autoplay" referrerPolicy="no-referrer" className="w-full flex-1 border-0 bg-background" style={drive.kind === "file" ? { marginTop: -56, height: "calc(100% + 56px)" } : undefined} />
                 </div>
                 <p className="p-2 text-center text-xs text-muted-foreground">If Google asks you to sign in, the file must be shared as "Anyone with the link can view".</p>
