@@ -30,7 +30,7 @@ function AuthPage() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => { if (data.user) navigate({ to: "/map", replace: true }); });
+    supabase.auth.getSession().then(({ data }) => { if (data.session?.user) navigate({ to: "/map", replace: true }); });
   }, [navigate]);
 
   async function submit(e: React.FormEvent) {

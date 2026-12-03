@@ -158,9 +158,9 @@ html.light {
 
 .leaflet-control-attribution { display: none !important; }
 
-@keyframes tab-in { from { opacity: 0.6; } to { opacity: 1; } }
-@utility tab-in { animation: tab-in 120ms ease-out; }
-html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font-size: 16px; }
-body { font-size: 0.875rem; line-height: 1.45; overflow-x: hidden; }
-.nav-pill { transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease; will-change: transform; }
+@keyframes tab-in { from { opacity: 0.6; transform: translate3d(0, 2px, 0); } to { opacity: 1; transform: translate3d(0, 0, 0); } }
+@utility tab-in { animation: tab-in 120ms ease-out; backface-visibility: hidden; }
+html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; font-size: 16px; overscroll-behavior-y: none; }
+body { font-size: 0.875rem; line-height: 1.45; overflow-x: hidden; overscroll-behavior-y: none; }
+.nav-pill { transition: transform 320ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 200ms ease; will-change: transform; backface-visibility: hidden; }
 @media (prefers-reduced-motion: reduce) { .tab-in, .sheet-up, .vms-me::after, .nav-pill { animation: none !important; transition: none !important; } }

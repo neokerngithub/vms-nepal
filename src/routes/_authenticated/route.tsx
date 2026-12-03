@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Calculator, ChevronRight, Landmark, LogOut, Map, Repeat, Settings, Shield, List, X } from "lucide-react";
+import { ArrowLeft, Calculator, ChevronRight, Landmark, LogOut, Map, Repeat, Settings, Shield, List, WifiOff, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { Placeholder } from "@/components/Placeholder";
@@ -12,6 +12,8 @@ import { useRecords } from "@/lib/records";
 import { ui, useUI } from "@/lib/ui-store";
 import { Emblem } from "@/components/Emblem";
 import { DocViewer } from "@/components/DocViewer";
+import { clearOfflineCache } from "@/lib/offline-cache";
+import { useOnlineStatus } from "@/lib/pwa";
 
 const MapView = lazy(() => import("@/components/map/MapView"));
 import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
@@ -19,8 +21,8 @@ import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
+    const { data } = await supabase.auth.getSession();
+    if (!data.session?.user) throw redirect({ to: "/auth" });
   },
   component: Shell,
 });
@@ -45,6 +47,7 @@ function Shell() {
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const [sheet, setSheet] = useState(false);
+  const online = useOnlineStatus();
   const lastTab = useRef("/map");
   const isTab = tabs.some((t) => t.to === pathname);
   if (isTab) lastTab.current = pathname;
@@ -57,6 +60,7 @@ function Shell() {
   async function signOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
+    clearOfflineCache();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   }
@@ -73,6 +77,11 @@ function Shell() {
           <button aria-label="Back" className="tap press flex items-center justify-center rounded-full" onClick={() => router.navigate({ to: lastTab.current })}><ArrowLeft /></button>
         )}
         <h1 className="text-lg font-semibold">{titles[pathname] ?? "VMS"}</h1>
+        {!online && (
+          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">
+            <WifiOff className="h-3.5 w-3.5" />Offline
+          </span>
+        )}
       </header>
 
        <main className="flex-1 pb-32">
@@ -147,7 +156,7 @@ function Shell() {
 
 function SheetLink({ to, icon: Icon, label, onSelect }: { to: "/calculator" | "/rates" | "/admin" | "/settings"; icon: typeof Map; label: string; onSelect: () => void }) {
   return (
-    <Link to={to} onClick={onSelect} className="press tap flex items-center gap-3 rounded-full px-4 font-medium hover:bg-secondary">
+    <Link to={to} preload="intent" onClick={onSelect} className="press tap flex items-center gap-3 rounded-full px-4 font-medium hover:bg-secondary">
       <Icon className="h-5 w-5 text-primary" /><span className="flex-1">{label}</span><ChevronRight className="h-4 w-4 text-muted-foreground" />
     </Link>
   );

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { BadgeCheck } from "lucide-react";
 
 export function VerifiedBadge() {
@@ -9,9 +10,11 @@ export function VerifiedBadge() {
 }
 
 export function Avatar({ url, name, size = 44 }: { url?: string | null | undefined; name?: string | null | undefined; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => { setBroken(false); }, [url]);
   const initial = (name || "?").charAt(0).toUpperCase();
-  return url ? (
-    <img src={url} alt={name ?? "Avatar"} className="rounded-full object-cover" style={{ width: size, height: size }} />
+  return url && !broken ? (
+    <img src={url} alt={name ?? "Avatar"} onError={() => setBroken(true)} className="rounded-full object-cover" style={{ width: size, height: size }} />
   ) : (
     <span className="bg-brand flex items-center justify-center rounded-full font-semibold text-primary-foreground" style={{ width: size, height: size }}>{initial}</span>
   );
