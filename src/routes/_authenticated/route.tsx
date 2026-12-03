@@ -12,6 +12,7 @@ import { useRecords } from "@/lib/records";
 import { ui, useUI } from "@/lib/ui-store";
 import { Emblem } from "@/components/Emblem";
 import { DocViewer } from "@/components/DocViewer";
+import { LocationPrompt } from "@/components/LocationPrompt";
 import { clearOfflineCache } from "@/lib/offline-cache";
 import { useOnlineStatus } from "@/lib/pwa";
 
@@ -54,7 +55,7 @@ function Shell() {
 
   const { detailId, form, reportId, doc } = useUI();
   const sheetOpen = !!(detailId || form || reportId);
-  useEffect(() => { setSheet(false); ui.set({ detailId: null, form: null, reportId: null, doc: null }); }, [pathname]);
+  useEffect(() => { setSheet(false); ui.set({ detailId: null, form: null, reportId: null, doc: null, locationPrompt: null }); }, [pathname]);
   useEffect(() => { if (doc) setSheet(false); }, [doc]);
 
   async function signOut() {
@@ -119,6 +120,7 @@ function Shell() {
       <RecordDetail />
       <ReportDialog />
       {doc && <DocViewer {...doc} onClose={() => ui.set({ doc: null })} />}
+      <LocationPrompt />
 
       {sheet && (
         <>

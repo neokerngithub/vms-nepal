@@ -8,6 +8,7 @@ import { formatRs } from "@/lib/format";
 import { UNITS } from "@/lib/land";
 import { Button } from "@/components/ui/button";
 import { reverseLocation, type InspectedLocation } from "@/lib/map-location";
+import { getCurrentLocation, LocationError } from "@/lib/geolocation";
 
 const SAT = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
 const OSM = "https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png";
@@ -152,11 +153,19 @@ export default function MapView({ records, active, canAdd }: { records: Property
 
   const [layersOpen, setLayersOpen] = useState(false);
   function recenter() {
-    if (lastPos.current) map.current?.flyTo(lastPos.current, 18);
-    else navigator.geolocation?.getCurrentPosition(
-      (p) => { setGpsError(null); const ll = L.latLng(p.coords.latitude, p.coords.longitude); lastPos.current = ll; if (map.current) { if (!me.current) me.current = L.marker(ll, { icon: meIcon, interactive: false }).addTo(map.current); else me.current.setLatLng(ll); map.current.flyTo(ll, 18); } },
-      (err) => setGpsError(err.message), { enableHighAccuracy: true },
-    );
+    if (lastPos.current) { map.current?.flyTo(lastPos.current, 18); return; }
+    getCurrentLocation()
+      .then((c) => {
+        setGpsError(null);
+        const ll = L.latLng(c.latitude, c.longitude);
+        lastPos.current = ll;
+        if (map.current) { if (!me.current) me.current = L.marker(ll, { icon: meIcon, interactive: false }).addTo(map.current); else me.current.setLatLng(ll); map.current.flyTo(ll, 18); }
+      })
+      .catch((error: unknown) => {
+        const issue = error instanceof LocationError ? error.issue : "off";
+        setGpsError(error instanceof Error ? error.message : "Location unavailable.");
+        ui.set({ locationPrompt: { issue, retry: recenter } });
+      });
   }
 
   function addHere() {

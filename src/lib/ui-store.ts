@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from "react";
 import type { PropertyRecord } from "@/lib/records";
 import type { LocationFields } from "@/lib/map-location";
+import type { LocationIssue } from "@/lib/geolocation";
 
 type State = {
   form: null | { record?: PropertyRecord; coords?: { lat: number; lng: number }; location?: LocationFields };
@@ -8,8 +9,9 @@ type State = {
   reportId: string | null;
   doc: null | { url: string; title: string };
   flyTo: null | { lat: number; lng: number; at: number };
+  locationPrompt: null | { issue: LocationIssue; retry: () => void };
 };
-let state: State = { form: null, detailId: null, reportId: null, doc: null, flyTo: null };
+let state: State = { form: null, detailId: null, reportId: null, doc: null, flyTo: null, locationPrompt: null };
 const subs = new Set<() => void>();
 
 export const ui = {

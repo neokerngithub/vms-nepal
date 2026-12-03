@@ -10,6 +10,7 @@ import { UNITS, type UnitId } from "@/lib/land";
 import { UnitSelect } from "@/components/Converter";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { locationPrefill, reverseLocation } from "@/lib/map-location";
+import { getCurrentLocation, LocationError } from "@/lib/geolocation";
 
 export const ROAD_TYPES = ["Blacktopped", "RCC", "Paved/Block", "Gravelled", "Earthen"];
 export const AREA_TYPES = ["Residential", "Commercial", "Agricultural", "Industrial", "Residential / Commercial", "Residential / Agricultural", "Commercial / Industrial", "Residential / Industrial"];
@@ -60,17 +61,22 @@ export function RecordForm() {
   const set = (k: keyof typeof empty) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setV((x) => ({ ...x, [k]: e.target.value }));
 
   function useCurrent() {
-    if (!navigator.geolocation) return setErr("Location is not available on this device.");
     setErr(null); setLocating(true);
-    navigator.geolocation.getCurrentPosition(async (p) => {
-      const lat = p.coords.latitude, lng = p.coords.longitude;
-      setV((x) => ({ ...x, lat: lat.toFixed(6), lng: lng.toFixed(6) }));
-      try {
-        const f = await reverseLocation(lat, lng, new AbortController().signal);
-        setV((x) => ({ ...x, district: f.district || x.district, municipality: f.municipality || x.municipality, ward: f.ward || x.ward }));
-      } catch { setErr("Coordinates filled. Address lookup failed, enter it manually."); }
-      setLocating(false);
-    }, () => { setLocating(false); setErr("Allow location access to use your current location."); }, { enableHighAccuracy: true, timeout: 20000 });
+    getCurrentLocation({ enableHighAccuracy: true, timeout: 20000 })
+      .then(async (c) => {
+        const lat = c.latitude, lng = c.longitude;
+        setV((x) => ({ ...x, lat: lat.toFixed(6), lng: lng.toFixed(6) }));
+        try {
+          const f = await reverseLocation(lat, lng, new AbortController().signal);
+          setV((x) => ({ ...x, district: f.district || x.district, municipality: f.municipality || x.municipality, ward: f.ward || x.ward }));
+        } catch { setErr("Coordinates filled. Address lookup failed, enter it manually."); }
+        setLocating(false);
+      })
+      .catch((error: unknown) => {
+        setLocating(false);
+        const issue = error instanceof LocationError ? error.issue : "off";
+        ui.set({ locationPrompt: { issue, retry: useCurrent } });
+      });
   }
 
   async function save(e: React.FormEvent) {
@@ -143,8 +149,8 @@ export function RecordDetail() {
   if (!detailId || !r) return null;
   const mine = r.created_by === me?.user.id;
   const rows: [string, string][] = [
-    ["District", r.district], ["Municipality", r.municipality], ["Ward", r.ward], ["Locality", r.locality],
-    ["Type of area", r.area_type], ["Address", r.address], ["Parcel no.", r.parcel_no],
+    ["District", r.district], ["Municipality", r.municipality], ["Ward", r.ward],
+    ["Type of area", r.area_type], ["Address", r.address],
     ["Road", [r.road_type, r.road_width_ft ? `${r.road_width_ft} ft` : ""].filter(Boolean).join(" · ")],
     ["Coordinates", `${r.lat.toFixed(6)}, ${r.lng.toFixed(6)}`], ["Recorded", formatDate(r.created_at)],
   ];
