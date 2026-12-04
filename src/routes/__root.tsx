@@ -16,6 +16,8 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerOfflineServiceWorker } from "@/lib/pwa";
 import { clearOfflineCache } from "@/lib/offline-cache";
+import { flushOutbox } from "@/lib/offline-outbox";
+import { subscribeNativeAppLifecycle } from "@/lib/native";
 
 function NotFoundComponent() {
   return (
@@ -81,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" },
       { name: "theme-color", content: "#004AAD" },
       { title: "VMS" },
       { name: "description", content: "Valuation Management System" },
@@ -129,7 +131,34 @@ function RootComponent() {
   useEffect(() => {
     applyTheme(getTheme());
     registerOfflineServiceWorker();
-  }, []);
+    void flushOutbox(queryClient);
+    const onOnline = () => {
+      void flushOutbox(queryClient);
+    };
+    window.addEventListener("online", onOnline);
+    const unsubNative = subscribeNativeAppLifecycle({
+      onAuthDeepLink: () => {
+        router.invalidate();
+        void queryClient.invalidateQueries();
+        if (window.location.pathname === "/auth" || window.location.pathname === "/") {
+          void router.navigate({ to: "/map", replace: true });
+        }
+      },
+      onResume: () => {
+        void flushOutbox(queryClient);
+        if (navigator.onLine) {
+          void queryClient.invalidateQueries({ queryKey: ["records"] });
+        }
+      },
+      onConnectivityChange: (connected) => {
+        if (connected) void flushOutbox(queryClient);
+      },
+    });
+    return () => {
+      window.removeEventListener("online", onOnline);
+      unsubNative();
+    };
+  }, [queryClient, router]);
   useEffect(() => {
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;

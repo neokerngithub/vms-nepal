@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { LocateFixed, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { ui, useUI } from "@/lib/ui-store";
-import { formatDate, isValidReport, recordsKey, REPORT_MIN, useRecords } from "@/lib/records";
+import { formatDate, isValidReport, recordsKey, REPORT_MIN, useRecords, type PropertyRecord } from "@/lib/records";
 import { useMe } from "@/lib/auth";
 import { formatRs } from "@/lib/format";
 import { UNITS, type UnitId } from "@/lib/land";
@@ -11,6 +11,7 @@ import { UnitSelect } from "@/components/Converter";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { locationPrefill, reverseLocation } from "@/lib/map-location";
 import { getCurrentLocation, LocationError } from "@/lib/geolocation";
+import { enqueueOutbox, isNetworkFailure, isTempRecordId } from "@/lib/offline-outbox";
 
 export const ROAD_TYPES = ["Blacktopped", "RCC", "Paved/Block", "Gravelled", "Earthen"];
 export const AREA_TYPES = ["Residential", "Commercial", "Agricultural", "Industrial", "Residential / Commercial", "Residential / Agricultural", "Commercial / Industrial", "Residential / Industrial"];
@@ -39,6 +40,7 @@ const empty = { lat: "", lng: "", district: "", municipality: "", ward: "", loca
 export function RecordForm() {
   const { form } = useUI();
   const qc = useQueryClient();
+  const { data: me } = useMe();
   const [v, setV] = useState(empty);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -91,15 +93,67 @@ export function RecordForm() {
       cadastral_sheet: v.cadastral_sheet, parcel_no: v.parcel_no, road_type: v.road_type === "Others" ? v.road_other.trim() : v.road_type,
       road_width_ft: v.road_width_ft ? Number(v.road_width_ft) : null, market_rate: rate, rate_unit: v.rate_unit, remarks: v.remarks,
     };
-    const res = form.record
-      ? await supabase.from("records").update(payload).eq("id", form.record.id)
-      : await supabase.from("records").insert(payload);
+    const nowIso = new Date().toISOString();
+    const previous = qc.getQueryData<PropertyRecord[]>(recordsKey) ?? [];
+    const existing = form.record;
+    const tempId = existing ? existing.id : `temp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    const optimistic: PropertyRecord = existing
+      ? { ...existing, ...payload, updated_at: nowIso }
+      : {
+          id: tempId,
+          ...payload,
+          created_by: me?.user.id ?? "",
+          created_at: nowIso,
+          updated_at: nowIso,
+          status: "active",
+          is_deleted: false,
+          deleted_at: null,
+          deleted_by: null,
+          creator_name: me?.profile?.full_name || me?.user.email || "Valuator",
+          creator_verified: me?.profile?.verification_status === "verified",
+        };
+
+    // Immediate optimistic UI update (<16ms)
+    qc.setQueryData<PropertyRecord[]>(recordsKey, (curr = []) =>
+      existing ? curr.map((r) => (r.id === existing.id ? optimistic : r)) : [optimistic, ...curr],
+    );
     setBusy(false);
-    if (res.error) return setErr(res.error.message);
-    qc.invalidateQueries({ queryKey: recordsKey });
-    qc.invalidateQueries({ queryKey: ["admin-overview"] });
-    qc.invalidateQueries({ queryKey: ["admin-audit"] });
     ui.set({ form: null });
+
+    const offline = typeof navigator !== "undefined" && !navigator.onLine;
+    if (offline || (existing && isTempRecordId(existing.id))) {
+      enqueueOutbox(existing ? { op: "update", recordId: existing.id, payload } : { op: "create", tempId, payload });
+      return;
+    }
+
+    try {
+      const res = existing
+        ? await supabase.from("records").update(payload).eq("id", existing.id)
+        : await supabase.from("records").insert(payload).select("*").single();
+      if (res.error) {
+        if (isNetworkFailure(res.error)) {
+          enqueueOutbox(existing ? { op: "update", recordId: existing.id, payload } : { op: "create", tempId, payload });
+          return;
+        }
+        qc.setQueryData(recordsKey, previous);
+        return;
+      }
+      if (!existing && "data" in res && res.data) {
+        const created = res.data;
+        qc.setQueryData<PropertyRecord[]>(recordsKey, (curr = []) =>
+          curr.map((r) => (r.id === tempId ? { ...r, ...created, id: created.id } : r)),
+        );
+      }
+      void qc.invalidateQueries({ queryKey: recordsKey });
+      void qc.invalidateQueries({ queryKey: ["admin-overview"] });
+      void qc.invalidateQueries({ queryKey: ["admin-audit"] });
+    } catch (error) {
+      if (isNetworkFailure(error)) {
+        enqueueOutbox(existing ? { op: "update", recordId: existing.id, payload } : { op: "create", tempId, payload });
+      } else {
+        qc.setQueryData(recordsKey, previous);
+      }
+    }
   }
 
   return (

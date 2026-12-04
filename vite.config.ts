@@ -17,7 +17,7 @@ export default defineConfig({
       devOptions: { enabled: false },
       workbox: {
         navigateFallback: null,
-        globPatterns: ["**/*.{js,css,ico,png,svg,webp,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,woff2}"],
         runtimeCaching: [
           {
             urlPattern: ({ request, url }) =>
@@ -51,5 +51,11 @@ export default defineConfig({
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
     server: { entry: "server" },
+    spa: {
+      enabled: true,
+      prerender: {
+        outputPath: "/index.html",
+      },
+    },
   },
 });

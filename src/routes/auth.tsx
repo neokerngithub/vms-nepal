@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Emblem } from "@/components/Emblem";
 import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
+import { isCapacitorNative, NATIVE_AUTH_REDIRECT_URL, openNativeOAuth } from "@/lib/native";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -50,6 +51,18 @@ function AuthPage() {
   }
 
   async function google() {
+    if (isCapacitorNative()) {
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: NATIVE_AUTH_REDIRECT_URL, skipBrowserRedirect: true },
+      });
+      if (error || !data?.url) {
+        setMsg(error?.message ?? "Google sign-in failed");
+        return;
+      }
+      await openNativeOAuth(data.url);
+      return;
+    }
     const r = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
     if (r.error) { setMsg(r.error.message ?? "Google sign-in failed"); return; }
     if (r.redirected) return;

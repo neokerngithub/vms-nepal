@@ -3,12 +3,11 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.vms.meae",
   appName: "VMS Nepal",
-  webDir: "public",
+  webDir: "dist/client",
   server: {
-    url: "https://vms-nepal.lovable.app",
+    androidScheme: "https",
     cleartext: false,
     allowNavigation: [
-      "vms-nepal.lovable.app",
       "*.supabase.co",
       "accounts.google.com",
       "drive.google.com",

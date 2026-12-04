@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { Network } from "@capacitor/network";
+import { isCapacitorNative } from "@/lib/native";
 
 const PREVIEW_SUFFIXES = [".lovable.app", ".gpt-eng.com", ".gptengineer.run"];
 const PREVIEW_LABEL_RE = /^(?:id-preview|preview)(?:-[a-z0-9]+)?--.+$/;
@@ -83,9 +85,21 @@ export function useOnlineStatus(): boolean {
     const off = () => setOnline(false);
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
+    let removeNative: (() => void) | null = null;
+    if (isCapacitorNative()) {
+      void Network.getStatus()
+        .then((s) => setOnline(s.connected))
+        .catch(() => {});
+      void Network.addListener("networkStatusChange", (s) => setOnline(s.connected))
+        .then((handle) => {
+          removeNative = () => void handle.remove();
+        })
+        .catch(() => {});
+    }
     return () => {
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
+      removeNative?.();
     };
   }, []);
   return online;

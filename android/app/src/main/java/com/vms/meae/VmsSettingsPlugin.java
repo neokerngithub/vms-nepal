@@ -1,40 +1,36 @@
 package com.vms.meae;
 
 import android.content.Intent;
-import android.net.Uri;
 import android.provider.Settings;
 
-import com.getcapacitor.CapacitorPlugin;
 import com.getcapacitor.Plugin;
+import com.getcapacitor.PluginCall;
+import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Lets the web layer open the device's location settings with a
- * `vmssettings://location` navigation, so the "Open Location Settings"
- * prompt works inside the packaged APK as well as in a browser.
+ * Exposes Android Location Settings to the Capacitor WebView via
+ * `VmsSettings.openLocationSettings()`.
  */
 @CapacitorPlugin(name = "VmsSettings")
 public class VmsSettingsPlugin extends Plugin {
 
-    @Override
-    public Boolean shouldOverrideLoad(Uri url) {
-        if (url == null || !"vmssettings".equals(url.getScheme())) {
-            return null;
-        }
-        openLocationSettings();
-        return true;
-    }
-
-    private void openLocationSettings() {
+    @PluginMethod
+    public void openLocationSettings(PluginCall call) {
         Intent intent = new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS);
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
-            if (bridge != null && bridge.getActivity() != null) {
-                bridge.getActivity().startActivity(intent);
-            } else if (bridge != null) {
-                bridge.getContext().startActivity(intent);
+            if (getActivity() != null) {
+                getActivity().startActivity(intent);
+            } else if (getContext() != null) {
+                getContext().startActivity(intent);
+            } else {
+                call.reject("Unable to launch Android location settings.");
+                return;
             }
-        } catch (Exception ignored) {
-            // Nothing to open on this device; the prompt still shows manual steps.
+            call.resolve();
+        } catch (Exception ex) {
+            call.reject("Failed to open location settings: " + ex.getMessage(), ex);
         }
     }
 }

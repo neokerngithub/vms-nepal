@@ -1,4 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
+import { clearOutbox } from "@/lib/offline-outbox";
 
 const STORAGE_KEY = "vms-query-cache-v1";
 const MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
@@ -17,11 +18,42 @@ type CachePayload = {
 
 export function clearOfflineCache() {
   if (typeof window === "undefined") return;
+  clearOutbox();
   try {
     window.localStorage.removeItem(STORAGE_KEY);
   } catch {
     // ignore storage quota / privacy errors
   }
+}
+
+/** True when a prior signed-in session or cached profile exists locally for offline boot. */
+export function hasCachedSession(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    const raw = window.localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as CachePayload;
+      if (
+        parsed &&
+        typeof parsed.savedAt === "number" &&
+        Date.now() - parsed.savedAt < MAX_AGE_MS &&
+        Array.isArray(parsed.entries)
+      ) {
+        const me = parsed.entries.find((e) => Array.isArray(e.queryKey) && e.queryKey[0] === "me" && e.data);
+        if (me) return true;
+      }
+    }
+    for (let i = 0; i < window.localStorage.length; i++) {
+      const key = window.localStorage.key(i);
+      if (key && key.startsWith("sb-") && key.endsWith("-auth-token")) {
+        const val = window.localStorage.getItem(key);
+        if (val && val.includes("access_token")) return true;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return false;
 }
 
 export function attachOfflineCache(queryClient: QueryClient) {

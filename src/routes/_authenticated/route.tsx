@@ -1,7 +1,7 @@
 import { createFileRoute, Link, Outlet, redirect, useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Calculator, ChevronRight, Landmark, LogOut, Map, Repeat, Settings, Shield, List, WifiOff, X } from "lucide-react";
+import { ArrowLeft, Calculator, ChevronRight, CloudUpload, Landmark, LogOut, Map, Repeat, Settings, Shield, List, WifiOff, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useMe } from "@/lib/auth";
 import { Placeholder } from "@/components/Placeholder";
@@ -13,8 +13,10 @@ import { ui, useUI } from "@/lib/ui-store";
 import { Emblem } from "@/components/Emblem";
 import { DocViewer } from "@/components/DocViewer";
 import { LocationPrompt } from "@/components/LocationPrompt";
-import { clearOfflineCache } from "@/lib/offline-cache";
+import { clearOfflineCache, hasCachedSession } from "@/lib/offline-cache";
 import { useOnlineStatus } from "@/lib/pwa";
+import { useOutbox } from "@/lib/offline-outbox";
+import { subscribeNativeBackButton } from "@/lib/native";
 
 const MapView = lazy(() => import("@/components/map/MapView"));
 import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
@@ -22,8 +24,15 @@ import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
   beforeLoad: async () => {
-    const { data } = await supabase.auth.getSession();
-    if (!data.session?.user) throw redirect({ to: "/auth" });
+    const offline = typeof navigator !== "undefined" && !navigator.onLine;
+    if (offline && hasCachedSession()) return;
+    const sessionResult = await Promise.race([
+      supabase.auth.getSession().then((r) => r.data.session?.user ?? null).catch(() => null),
+      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
+    ]);
+    if (sessionResult) return;
+    if (hasCachedSession()) return;
+    throw redirect({ to: "/auth" });
   },
   component: Shell,
 });
@@ -49,6 +58,7 @@ function Shell() {
   const { pathname } = useLocation();
   const [sheet, setSheet] = useState(false);
   const online = useOnlineStatus();
+  const outbox = useOutbox();
   const lastTab = useRef("/map");
   const isTab = tabs.some((t) => t.to === pathname);
   if (isTab) lastTab.current = pathname;
@@ -57,6 +67,26 @@ function Shell() {
   const sheetOpen = !!(detailId || form || reportId);
   useEffect(() => { setSheet(false); ui.set({ detailId: null, form: null, reportId: null, doc: null, locationPrompt: null }); }, [pathname]);
   useEffect(() => { if (doc) setSheet(false); }, [doc]);
+  useEffect(() => {
+    return subscribeNativeBackButton(() => {
+      const cur = ui.get();
+      if (cur.locationPrompt) { ui.set({ locationPrompt: null }); return true; }
+      if (cur.doc) { ui.set({ doc: null }); return true; }
+      if (sheet) { setSheet(false); return true; }
+      if (cur.reportId) { ui.set({ reportId: null }); return true; }
+      if (cur.form) { ui.set({ form: null }); return true; }
+      if (cur.detailId) { ui.set({ detailId: null }); return true; }
+      if (!isTab) {
+        void router.navigate({ to: lastTab.current });
+        return true;
+      }
+      if (pathname !== "/map") {
+        void router.navigate({ to: "/map" });
+        return true;
+      }
+      return false;
+    });
+  }, [sheet, isTab, pathname, router]);
 
   async function signOut() {
     await queryClient.cancelQueries();
@@ -71,21 +101,30 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 flex h-12 items-center gap-1 border-b border-border/80 bg-card/90 backdrop-blur-xl shadow-sm px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-        {isTab ? (
-          <span className="flex items-center px-1.5"><Emblem size={28} /></span>
-        ) : (
-          <button aria-label="Back" className="tap press flex items-center justify-center rounded-full" onClick={() => router.navigate({ to: lastTab.current })}><ArrowLeft /></button>
-        )}
-        <h1 className="text-lg font-semibold">{titles[pathname] ?? "VMS"}</h1>
-        {!online && (
-          <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">
-            <WifiOff className="h-3.5 w-3.5" />Offline
-          </span>
-        )}
+      <header className="sticky top-0 z-30 border-b border-border/80 bg-card/90 backdrop-blur-xl shadow-sm px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        <div className="flex h-12 items-center gap-1">
+          {isTab ? (
+            <span className="flex items-center px-1.5"><Emblem size={28} /></span>
+          ) : (
+            <button aria-label="Back" className="tap press flex items-center justify-center rounded-full" onClick={() => router.navigate({ to: lastTab.current })}><ArrowLeft /></button>
+          )}
+          <h1 className="text-lg font-semibold">{titles[pathname] ?? "VMS"}</h1>
+          <div className="ml-auto flex items-center gap-1.5">
+            {outbox.length > 0 && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-medium text-primary">
+                <CloudUpload className="h-3.5 w-3.5" />{outbox.length} Pending
+              </span>
+            )}
+            {!online && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-2.5 py-1 text-xs font-medium text-muted-foreground">
+                <WifiOff className="h-3.5 w-3.5" />Offline
+              </span>
+            )}
+          </div>
+        </div>
       </header>
 
-       <main className="flex-1 pb-32">
+       <main className="flex-1 overscroll-y-contain pb-32">
          <section className={pathname === "/map" ? "fixed inset-0 z-0" : "hidden"}>
           <Suspense fallback={<Placeholder title="Loading map" text="Fetching tiles…" />}>
             <MapView records={records} active={pathname === "/map"} canAdd={!!me?.isValuator} />

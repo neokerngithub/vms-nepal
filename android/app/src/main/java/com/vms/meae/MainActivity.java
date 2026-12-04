@@ -7,10 +7,8 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
 
     @Override
-    protected void onCreate(Bundle savedInstanceState) {
+    public void onCreate(Bundle savedInstanceState) {
+        registerPlugin(VmsSettingsPlugin.class);
         super.onCreate(savedInstanceState);
-        if (getBridge() != null) {
-            getBridge().registerPluginInstance(new VmsSettingsPlugin());
-        }
     }
 }

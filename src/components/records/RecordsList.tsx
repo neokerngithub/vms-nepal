@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Flag, Pencil, Search, Trash2 } from "lucide-react";
+import { CloudUpload, Flag, Pencil, Search, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { filterRecords, formatDate, recordsKey, useRecords, type RecordFilter } from "@/lib/records";
+import { filterRecords, formatDate, recordsKey, useRecords, type PropertyRecord, type RecordFilter } from "@/lib/records";
 import { useMe } from "@/lib/auth";
 import { ui } from "@/lib/ui-store";
 import { formatRs } from "@/lib/format";
 import { UNITS } from "@/lib/land";
+import { enqueueOutbox, getPendingRecordIds, isNetworkFailure, isTempRecordId, useOutbox } from "@/lib/offline-outbox";
 
 const tabs: [RecordFilter, string][] = [["total", "Total Records"], ["mine", "My Records"]];
 
@@ -14,14 +15,32 @@ export function RecordsList() {
   const { data: records = [], isLoading } = useRecords();
   const { data: me } = useMe();
   const qc = useQueryClient();
+  const outbox = useOutbox();
+  const pendingIds = useMemo(() => getPendingRecordIds(outbox), [outbox]);
   const [q, setQ] = useState("");
   const [f, setF] = useState<RecordFilter>("total");
   const list = useMemo(() => filterRecords(records, q, f, me?.user.id), [records, q, f, me?.user.id]);
 
   async function trash(id: string) {
     if (!confirm("Remove this record?")) return;
-    await supabase.from("records").update({ status: "deleted" }).eq("id", id);
-    qc.invalidateQueries({ queryKey: recordsKey });
+    const previous = qc.getQueryData<PropertyRecord[]>(recordsKey) ?? [];
+    qc.setQueryData<PropertyRecord[]>(recordsKey, (curr = []) => curr.filter((r) => r.id !== id));
+    if ((typeof navigator !== "undefined" && !navigator.onLine) || isTempRecordId(id)) {
+      enqueueOutbox({ op: "delete", recordId: id });
+      return;
+    }
+    try {
+      const { error } = await supabase.from("records").update({ status: "deleted" }).eq("id", id);
+      if (error) {
+        if (isNetworkFailure(error)) enqueueOutbox({ op: "delete", recordId: id });
+        else qc.setQueryData(recordsKey, previous);
+        return;
+      }
+      void qc.invalidateQueries({ queryKey: recordsKey });
+    } catch (error) {
+      if (isNetworkFailure(error)) enqueueOutbox({ op: "delete", recordId: id });
+      else qc.setQueryData(recordsKey, previous);
+    }
   }
 
   return (
@@ -40,9 +59,10 @@ export function RecordsList() {
       {!isLoading && list.length === 0 && <p className="py-8 text-center text-muted-foreground">No records found.</p>}
       {list.map((r) => {
         const mine = r.created_by === me?.user.id;
+        const pending = pendingIds.has(r.id);
         return (
           <div key={r.id} className="rounded-2xl border bg-card p-4">
-            <button onClick={() => ui.set({ detailId: r.id })} className="w-full text-left">
+            <button onClick={() => ui.set({ detailId: r.id })} className="press w-full text-left">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
                   <div className="truncate font-semibold">{[r.locality, r.municipality, r.district].filter(Boolean).join(", ") || "Unnamed location"}</div>
@@ -54,7 +74,14 @@ export function RecordsList() {
                 </div>
               </div>
               <div className="mt-2 text-sm text-muted-foreground">{r.road_type || "Road n/a"}{r.road_width_ft ? ` · ${r.road_width_ft} ft` : ""}</div>
-              <div className="mt-1 text-xs text-muted-foreground">{r.creator_name} · {formatDate(r.created_at)}</div>
+              <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                <span>{r.creator_name} · {formatDate(r.created_at)}</span>
+                {pending && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-medium text-primary">
+                    <CloudUpload className="h-3 w-3" />Pending Sync
+                  </span>
+                )}
+              </div>
             </button>
             <div className="mt-3 flex justify-end gap-2">
               {mine && <button aria-label="Edit" onClick={() => ui.set({ form: { record: r } })} className="press tap flex items-center justify-center rounded-xl border"><Pencil className="h-4 w-4" /></button>}

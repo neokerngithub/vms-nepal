@@ -1,3 +1,6 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
+import { Geolocation } from "@capacitor/geolocation";
+
 export type LocationIssue = "off" | "denied" | "timeout" | "unsupported";
 
 const MESSAGES: Record<LocationIssue, string> = {
@@ -11,6 +14,12 @@ const MESSAGES: Record<LocationIssue, string> = {
 export const LOCATION_SETTINGS_SCHEME = "vmssettings://location";
 /** Handled by Chrome / Android browsers on the web build. */
 export const LOCATION_SETTINGS_INTENT = "intent:#Intent;action=android.settings.LOCATION_SOURCE_SETTINGS;end";
+
+interface VmsSettingsPlugin {
+  openLocationSettings(): Promise<void>;
+}
+
+const VmsSettings = registerPlugin<VmsSettingsPlugin>("VmsSettings");
 
 export class LocationError extends Error {
   readonly issue: LocationIssue;
@@ -28,7 +37,36 @@ export function classifyLocationError(code?: number): LocationIssue {
   return "off";
 }
 
-export function getCurrentLocation(options: PositionOptions = {}): Promise<GeolocationCoordinates> {
+export function classifyNativeLocationError(error: unknown): LocationIssue {
+  const code = (error as { code?: number } | null)?.code;
+  if (typeof code === "number") return classifyLocationError(code);
+  const msg = String((error as { message?: string } | null)?.message ?? error ?? "").toLowerCase();
+  if (msg.includes("denied") || msg.includes("permission")) return "denied";
+  if (msg.includes("timeout") || msg.includes("timed out")) return "timeout";
+  return "off";
+}
+
+export async function getCurrentLocation(options: PositionOptions = {}): Promise<GeolocationCoordinates> {
+  if (typeof window !== "undefined" && Capacitor.isNativePlatform()) {
+    try {
+      const perm = await Geolocation.checkPermissions();
+      if (perm.location !== "granted" && perm.coarseLocation !== "granted") {
+        const requested = await Geolocation.requestPermissions();
+        if (requested.location !== "granted" && requested.coarseLocation !== "granted") {
+          throw new LocationError("denied");
+        }
+      }
+      const pos = await Geolocation.getCurrentPosition({
+        enableHighAccuracy: options.enableHighAccuracy ?? true,
+        timeout: options.timeout ?? 20000,
+        maximumAge: options.maximumAge ?? 5000,
+      });
+      return pos.coords as unknown as GeolocationCoordinates;
+    } catch (error) {
+      if (error instanceof LocationError) throw error;
+      throw new LocationError(classifyNativeLocationError(error));
+    }
+  }
   return new Promise((resolve, reject) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       reject(new LocationError("unsupported"));
@@ -49,6 +87,7 @@ function ua(fallback = ""): string {
 /** True inside the Capacitor APK (native bridge injected, or an Android WebView). */
 export function isNativeApp(userAgent = ua()): boolean {
   if (typeof window === "undefined") return false;
+  if (Capacitor.isNativePlatform()) return true;
   if ((window as { Capacitor?: unknown }).Capacitor) return true;
   return /; wv[);]/.test(userAgent);
 }
@@ -69,6 +108,12 @@ export function canOpenLocationSettings(): boolean {
 export function openLocationSettings(native = isNativeApp()): boolean {
   if (typeof window === "undefined") return false;
   if (!native && !isAndroid()) return false;
+  if (Capacitor.isNativePlatform()) {
+    void VmsSettings.openLocationSettings().catch(() => {
+      window.location.href = LOCATION_SETTINGS_INTENT;
+    });
+    return true;
+  }
   window.location.href = locationSettingsUrl(native);
   return true;
 }
