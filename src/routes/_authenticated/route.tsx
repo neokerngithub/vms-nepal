@@ -13,26 +13,23 @@ import { ui, useUI } from "@/lib/ui-store";
 import { Emblem } from "@/components/Emblem";
 import { DocViewer } from "@/components/DocViewer";
 import { LocationPrompt } from "@/components/LocationPrompt";
-import { clearOfflineCache, hasCachedSession } from "@/lib/offline-cache";
+import { clearOfflineCache, hydrateOfflineCache } from "@/lib/offline-cache";
+import { bootUser } from "@/lib/offline-identity";
+import { Button } from "@/components/ui/button";
 import { useOnlineStatus } from "@/lib/pwa";
 import { useOutbox } from "@/lib/offline-outbox";
 import { subscribeNativeBackButton } from "@/lib/native";
 
+const CalculatorPage = lazy(() => import("@/components/Calculator").then((m) => ({ default: m.CalculatorPage })));
 const MapView = lazy(() => import("@/components/map/MapView"));
 import { Avatar, VerifiedBadge } from "@/components/VerifiedBadge";
 
 export const Route = createFileRoute("/_authenticated")({
   ssr: false,
-  beforeLoad: async () => {
-    const offline = typeof navigator !== "undefined" && !navigator.onLine;
-    if (offline && hasCachedSession()) return;
-    const sessionResult = await Promise.race([
-      supabase.auth.getSession().then((r) => r.data.session?.user ?? null).catch(() => null),
-      new Promise<null>((resolve) => setTimeout(() => resolve(null), 1500)),
-    ]);
-    if (sessionResult) return;
-    if (hasCachedSession()) return;
-    throw redirect({ to: "/auth" });
+  beforeLoad: async ({ context }) => {
+    const user = await bootUser();
+    if (!user) throw redirect({ to: "/auth" });
+    hydrateOfflineCache(context.queryClient);
   },
   component: Shell,
 });
@@ -57,6 +54,7 @@ function Shell() {
   const queryClient = useQueryClient();
   const { pathname } = useLocation();
   const [sheet, setSheet] = useState(false);
+  const [calculatorLoaded, setCalculatorLoaded] = useState(false);
   const online = useOnlineStatus();
   const outbox = useOutbox();
   const lastTab = useRef("/map");
@@ -66,6 +64,7 @@ function Shell() {
   const { detailId, form, reportId, doc } = useUI();
   const sheetOpen = !!(detailId || form || reportId);
   useEffect(() => { setSheet(false); ui.set({ detailId: null, form: null, reportId: null, doc: null, locationPrompt: null }); }, [pathname]);
+  useEffect(() => { if (pathname === "/calculator") setCalculatorLoaded(true); }, [pathname]);
   useEffect(() => { if (doc) setSheet(false); }, [doc]);
   useEffect(() => {
     return subscribeNativeBackButton(() => {
@@ -89,10 +88,11 @@ function Shell() {
   }, [sheet, isTab, pathname, router]);
 
   async function signOut() {
+    if (outbox.length && !confirm("You have unsynced changes. Signing out will discard them on this device. Sign out anyway?")) return;
     await queryClient.cancelQueries();
     queryClient.clear();
     clearOfflineCache();
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     navigate({ to: "/auth", replace: true });
   }
 
@@ -101,12 +101,12 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-card/90 backdrop-blur-xl shadow-sm px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <header className="sticky top-0 z-30 border-b border-border/80 bg-card/95 shadow-sm px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <div className="flex h-12 items-center gap-1">
           {isTab ? (
             <span className="flex items-center px-1.5"><Emblem size={28} /></span>
           ) : (
-            <button aria-label="Back" className="tap press flex items-center justify-center rounded-full" onClick={() => router.navigate({ to: lastTab.current })}><ArrowLeft /></button>
+            <Button variant="ghost" aria-label="Back" className="tap press flex items-center justify-center rounded-full" onClick={() => router.navigate({ to: lastTab.current })}><ArrowLeft /></Button>
           )}
           <h1 className="text-lg font-semibold">{titles[pathname] ?? "VMS"}</h1>
           <div className="ml-auto flex items-center gap-1.5">
@@ -132,12 +132,14 @@ function Shell() {
         </section>
         <section className={pathname === "/records" ? "tab-in" : "hidden"}><RecordsList /></section>
         <section className={pathname === "/converter" ? "tab-in" : "hidden"}><Converter /></section>
-        {!isTab && <div key={pathname} className="tab-in"><Outlet /></div>}
+        {(calculatorLoaded || pathname === "/calculator") && <section className={pathname === "/calculator" ? "tab-in" : "hidden"}><Suspense fallback={null}><CalculatorPage /></Suspense></section>}
+        <div className={!isTab && pathname !== "/calculator" ? "tab-in" : "hidden"}><Outlet /></div>
+
       </main>
 
-      {(pathname !== "/map" || sheetOpen) && !doc && <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[1050] h-28 bg-gradient-to-t from-background via-background/85 to-transparent" />}
+      {(pathname !== "/map" || sheetOpen) && !doc && <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[1050] h-28 bg-background/85" />}
       <nav className="fixed inset-x-0 z-[1100] mx-auto flex max-w-lg items-center gap-2 px-3" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-        <div className="relative grid h-14 flex-1 grid-cols-3 rounded-full border border-border/80 bg-card/90 backdrop-blur-xl p-1 shadow-2xl">
+        <div className="relative grid h-14 flex-1 grid-cols-3 rounded-full border border-border/80 bg-card/95 p-1 shadow-2xl">
           {(() => { const i = tabs.findIndex((t) => t.to === pathname); return (
             <span aria-hidden className="nav-pill absolute inset-y-1 left-1 rounded-full bg-primary" style={{ width: "calc((100% - 0.5rem) / 3)", transform: `translate3d(${Math.max(i, 0) * 100}%,0,0)`, opacity: i < 0 || sheet ? 0 : 1 }} />
           ); })()}
@@ -150,9 +152,9 @@ function Shell() {
             );
           })}
         </div>
-        <button aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => { ui.set({ detailId: null, form: null, reportId: null }); setSheet((s) => !s); }} className={`press flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0 shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card/90 backdrop-blur-xl" : "bg-card/90 backdrop-blur-xl"}`}>
+        <Button variant="ghost" aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => { ui.set({ detailId: null, form: null, reportId: null }); setSheet((s) => !s); }} className={`press flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0 shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card/95" : "bg-card/90 backdrop-blur-xl"}`}>
           {sheet ? <X className="h-6 w-6" /> : <Avatar url={me?.profile?.avatar_url} name={name} size={56} />}
-        </button>
+        </Button>
       </nav>
 
       <RecordForm />
@@ -164,7 +166,7 @@ function Shell() {
       {sheet && (
         <>
           <div className="fixed inset-0 z-[1080] bg-overlay" onClick={() => setSheet(false)} />
-          <div role="dialog" aria-label="Account and menu" className="sheet-up fixed inset-x-3 z-[1150] mx-auto max-h-[70vh] max-w-md overflow-y-auto rounded-3xl border border-border/60 bg-card/90 backdrop-blur-xl p-4 shadow-xl" style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.25rem)" }}>
+          <div role="dialog" aria-label="Account and menu" className="sheet-up fixed inset-x-3 z-[1150] mx-auto max-h-[70vh] max-w-md overflow-y-auto rounded-3xl border border-border/60 bg-card/95 p-4 shadow-xl" style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.25rem)" }}>
             <div className="flex items-center gap-3 rounded-2xl bg-secondary p-3">
               <Avatar url={me?.profile?.avatar_url} name={name} size={48} />
               <div className="min-w-0 flex-1">
@@ -185,9 +187,9 @@ function Shell() {
               <SheetLink to="/settings" icon={Settings} label="Settings" onSelect={() => setSheet(false)} />
               {me?.isAdmin && <SheetLink to="/admin" icon={Shield} label="Admin Console" onSelect={() => setSheet(false)} />}
             </div>
-            <button onClick={signOut} className="press tap mt-3 flex w-full items-center justify-center gap-2 rounded-full border font-medium">
+            <Button variant="ghost" onClick={signOut} className="press tap mt-3 flex w-full items-center justify-center gap-2 rounded-full border font-medium">
               <LogOut className="h-4 w-4" />Sign Out
-            </button>
+            </Button>
           </div>
         </>
       )}

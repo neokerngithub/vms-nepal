@@ -6,3 +6,9 @@
 - [x] Compact shared navigation and main-page spacing; remove Leaflet branding while retaining required source credits. Verified 48px header and 56px navigation.
 - [x] Add map-click ward inspection and editable record location prefilling; remove Address and Parcel inputs from Add Record.
 - [x] Test ward parsing, coordinate precision, and signed-in map-to-form flow; 11 tests pass, live lookup and editable prefill verified.
+- [ ] Package a local static Android shell without server.url; preserve web deployment.
+- [ ] Persist user-isolated records and durable create/edit/delete outbox with safe conflict handling.
+- [ ] Preserve calculator and primary-view state; integrate native GPS, safe areas, back, connectivity, and sign-in return.
+- [ ] Verify offline create/edit/reload/reconnect and regression tests.
+- [ ] Compile Android APK — requires Java 21 and Android SDK 35, absent here.
+- [ ] Enable native sign-in return — requires user to allow com.vms.meae://login-callback** in Auth settings.

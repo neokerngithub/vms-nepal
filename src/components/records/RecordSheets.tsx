@@ -11,7 +11,8 @@ import { UnitSelect } from "@/components/Converter";
 import { VerifiedBadge } from "@/components/VerifiedBadge";
 import { locationPrefill, reverseLocation } from "@/lib/map-location";
 import { getCurrentLocation, LocationError } from "@/lib/geolocation";
-import { enqueueOutbox, isNetworkFailure, isTempRecordId } from "@/lib/offline-outbox";
+import { enqueueRecord, flushOutbox } from "@/lib/offline-outbox";
+import { Button } from "@/components/ui/button";
 
 export const ROAD_TYPES = ["Blacktopped", "RCC", "Paved/Block", "Gravelled", "Earthen"];
 export const AREA_TYPES = ["Residential", "Commercial", "Agricultural", "Industrial", "Residential / Commercial", "Residential / Agricultural", "Commercial / Industrial", "Residential / Industrial"];
@@ -27,7 +28,7 @@ function Sheet({ title, onClose, children }: { title: string; onClose: () => voi
       <div className="sheet-up fixed inset-x-0 bottom-0 z-[1001] mx-auto flex max-h-[88dvh] max-w-xl flex-col overflow-hidden rounded-t-2xl border bg-card">
         <div className="flex shrink-0 items-center justify-between border-b px-4 py-1">
           <h2 className="text-lg font-semibold">{title}</h2>
-          <button aria-label="Close" onClick={onClose} className="press tap flex items-center justify-center rounded-full"><X /></button>
+          <Button variant="ghost" aria-label="Close" onClick={onClose} className="press tap flex items-center justify-center rounded-full"><X /></Button>
         </div>
         <div className="flex-1 overflow-y-auto overscroll-contain p-4" style={{ paddingBottom: "calc(6rem + env(safe-area-inset-bottom))" }}>{children}</div>
       </div>
@@ -86,7 +87,9 @@ export function RecordForm() {
     if (!form) return;
     const lat = Number(v.lat), lng = Number(v.lng), rate = Number(v.market_rate);
     if (!Number.isFinite(lat) || !Number.isFinite(lng) || !v.lat || !v.lng) return setErr("Enter valid coordinates.");
-    if (!(rate > 0)) return setErr("Enter a market rate.");
+    if (Math.abs(lat) > 90 || Math.abs(lng) > 180) return setErr("Coordinates are outside the valid range.");
+    if (!Number.isFinite(rate) || !(rate > 0)) return setErr("Enter a market rate.");
+    if (!me?.isValuator || (form.record && form.record.created_by !== me.user.id && !me.isAdmin)) return setErr("You do not have permission to save this record.");
     setBusy(true);
     const payload = {
       lat, lng, district: v.district, municipality: v.municipality, ward: v.ward, locality: v.locality, address: v.address, area_type: v.area_type === "Others" ? v.area_other.trim() : v.area_type,
@@ -94,66 +97,25 @@ export function RecordForm() {
       road_width_ft: v.road_width_ft ? Number(v.road_width_ft) : null, market_rate: rate, rate_unit: v.rate_unit, remarks: v.remarks,
     };
     const nowIso = new Date().toISOString();
-    const previous = qc.getQueryData<PropertyRecord[]>(recordsKey) ?? [];
     const existing = form.record;
-    const tempId = existing ? existing.id : `temp-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-    const optimistic: PropertyRecord = existing
+    const record: PropertyRecord = existing
       ? { ...existing, ...payload, updated_at: nowIso }
       : {
-          id: tempId,
-          ...payload,
-          created_by: me?.user.id ?? "",
-          created_at: nowIso,
-          updated_at: nowIso,
-          status: "active",
-          is_deleted: false,
-          deleted_at: null,
-          deleted_by: null,
-          creator_name: me?.profile?.full_name || me?.user.email || "Valuator",
-          creator_verified: me?.profile?.verification_status === "verified",
+          id: crypto.randomUUID(), ...payload,
+          created_by: me.user.id, created_at: nowIso, updated_at: nowIso,
+          status: "active", is_deleted: false,
+          creator_name: me.profile?.full_name || me.user.email || "Valuator",
+          creator_verified: me.profile?.verification_status === "verified",
         };
-
-    // Immediate optimistic UI update (<16ms)
-    qc.setQueryData<PropertyRecord[]>(recordsKey, (curr = []) =>
-      existing ? curr.map((r) => (r.id === existing.id ? optimistic : r)) : [optimistic, ...curr],
-    );
-    setBusy(false);
-    ui.set({ form: null });
-
-    const offline = typeof navigator !== "undefined" && !navigator.onLine;
-    if (offline || (existing && isTempRecordId(existing.id))) {
-      enqueueOutbox(existing ? { op: "update", recordId: existing.id, payload } : { op: "create", tempId, payload });
-      return;
-    }
-
     try {
-      const res = existing
-        ? await supabase.from("records").update(payload).eq("id", existing.id)
-        : await supabase.from("records").insert(payload).select("*").single();
-      if (res.error) {
-        if (isNetworkFailure(res.error)) {
-          enqueueOutbox(existing ? { op: "update", recordId: existing.id, payload } : { op: "create", tempId, payload });
-          return;
-        }
-        qc.setQueryData(recordsKey, previous);
-        return;
-      }
-      if (!existing && "data" in res && res.data) {
-        const created = res.data;
-        qc.setQueryData<PropertyRecord[]>(recordsKey, (curr = []) =>
-          curr.map((r) => (r.id === tempId ? { ...r, ...created, id: created.id } : r)),
-        );
-      }
-      void qc.invalidateQueries({ queryKey: recordsKey });
-      void qc.invalidateQueries({ queryKey: ["admin-overview"] });
-      void qc.invalidateQueries({ queryKey: ["admin-audit"] });
+      // Save the outbox before closing. Local storage failure must never look like a successful save.
+      enqueueRecord(record, existing ? "update" : "create", existing?.updated_at ?? null);
+      qc.setQueryData<PropertyRecord[]>(recordsKey, (rows = []) => existing ? rows.map((r) => r.id === record.id ? record : r) : [record, ...rows]);
+      ui.set({ form: null });
+      void flushOutbox(qc);
     } catch (error) {
-      if (isNetworkFailure(error)) {
-        enqueueOutbox(existing ? { op: "update", recordId: existing.id, payload } : { op: "create", tempId, payload });
-      } else {
-        qc.setQueryData(recordsKey, previous);
-      }
-    }
+      setErr(error instanceof Error ? error.message : "Device storage is full. Your record has not been saved.");
+    } finally { setBusy(false); }
   }
 
   return (
@@ -188,8 +150,8 @@ export function RecordForm() {
         </div>
         <textarea className={`${field} min-h-20 py-2`} value={v.remarks} onChange={set("remarks")} placeholder="Remarks, e.g. Corner plot, river view" />
         {err && <p className="text-destructive">{err}</p>}
-        <button type="button" onClick={useCurrent} disabled={locating} className="press tap flex w-full items-center justify-center gap-2 rounded-xl border font-medium disabled:opacity-60"><LocateFixed className="h-4 w-4" />{locating ? "Detecting location..." : "Use current location"}</button>
-        <button disabled={busy} className="bg-brand press tap w-full rounded-xl font-semibold text-primary-foreground disabled:opacity-60">Save record</button>
+        <Button variant="ghost" type="button" onClick={useCurrent} disabled={locating} className="press tap flex w-full items-center justify-center gap-2 rounded-xl border font-medium disabled:opacity-60"><LocateFixed className="h-4 w-4" />{locating ? "Detecting location..." : "Use current location"}</Button>
+        <Button variant="ghost" disabled={busy} className="bg-brand press tap w-full rounded-xl font-semibold text-primary-foreground disabled:opacity-60">Save record</Button>
       </form>
     </Sheet>
   );
@@ -219,8 +181,8 @@ export function RecordDetail() {
       {r.remarks && <p className="mt-3 rounded-xl bg-secondary p-3 text-sm">{r.remarks}</p>}
       <div className="mt-4 grid grid-cols-2 gap-2">
         {mine
-          ? <button onClick={() => ui.set({ detailId: null, form: { record: r } })} className="press tap col-span-2 rounded-xl border font-medium">Edit</button>
-          : <button onClick={() => ui.set({ reportId: r.id })} className="press tap col-span-2 rounded-xl border font-medium">Report inaccuracy</button>}
+          ? <Button variant="ghost" onClick={() => ui.set({ detailId: null, form: { record: r } })} className="press tap col-span-2 rounded-xl border font-medium">Edit</Button>
+          : <Button variant="ghost" onClick={() => ui.set({ reportId: r.id })} className="press tap col-span-2 rounded-xl border font-medium">Report inaccuracy</Button>}
       </div>
     </Sheet>
   );
@@ -246,7 +208,7 @@ export function ReportDialog() {
         <textarea className={`${field} min-h-28 py-2`} value={text} onChange={(e) => setText(e.target.value)} placeholder="What is inaccurate? e.g. Rate is far above nearby sales" />
         <div className="text-xs text-muted-foreground">{text.trim().length}/{REPORT_MIN} characters minimum</div>
         {msg && <p className="text-sm text-destructive">{msg}</p>}
-        <button disabled={!isValidReport(text)} className="bg-brand press tap w-full rounded-xl font-semibold text-primary-foreground disabled:opacity-50">Submit report</button>
+        <Button variant="ghost" disabled={!isValidReport(text)} className="bg-brand press tap w-full rounded-xl font-semibold text-primary-foreground disabled:opacity-50">Submit report</Button>
       </form>
     </Sheet>
   );

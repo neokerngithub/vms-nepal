@@ -1,16 +1,20 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
 export type RecordRow = Database["public"]["Tables"]["records"]["Row"];
 export type PropertyRecord = RecordRow & { creator_name: string; creator_verified: boolean };
 
+import { mergePendingRecords } from "@/lib/offline-outbox";
+
 export const recordsKey = ["records"] as const;
 
 export function useRecords() {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: recordsKey,
     queryFn: async (): Promise<PropertyRecord[]> => {
+      if (!navigator.onLine) return mergePendingRecords(qc.getQueryData<PropertyRecord[]>(recordsKey) ?? []);
       const { data, error } = await supabase.from("records").select("*").eq("status", "active").order("created_at", { ascending: false });
       if (error) throw error;
       const ids = [...new Set((data ?? []).map((r) => r.created_by))];
@@ -18,11 +22,11 @@ export function useRecords() {
         ? await supabase.from("profile_directory").select("id, full_name, is_verified").in("id", ids)
         : { data: [] };
       const byId = new Map((dir ?? []).map((d) => [d.id, d]));
-      return (data ?? []).map((r) => ({
+      return mergePendingRecords((data ?? []).map((r) => ({
         ...r,
         creator_name: byId.get(r.created_by)?.full_name || "Valuator",
         creator_verified: !!byId.get(r.created_by)?.is_verified,
-      }));
+      })));
     },
   });
 }

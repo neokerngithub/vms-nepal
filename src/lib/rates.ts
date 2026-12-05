@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
@@ -21,9 +21,11 @@ export function isDuplicateRate(rows: Pick<GovRate, "fiscal_year" | "district_of
 export const ratesKey = ["gov-rates"] as const;
 
 export function useRates() {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: ratesKey,
     queryFn: async () => {
+      if (!navigator.onLine) return qc.getQueryData<GovRate[]>(ratesKey) ?? [];
       const { data, error } = await supabase.from("gov_rates").select("*").order("district_office");
       if (error) throw error;
       return data;

@@ -1,106 +1,53 @@
 import type { QueryClient } from "@tanstack/react-query";
-import { clearOutbox } from "@/lib/offline-outbox";
+import { clearOutbox, mergePendingRecords } from "@/lib/offline-outbox";
+import { cachedUser, forgetUser } from "@/lib/offline-identity";
+import type { PropertyRecord } from "@/lib/records";
 
-const STORAGE_KEY = "vms-query-cache-v1";
-const MAX_AGE_MS = 1000 * 60 * 60 * 24 * 7; // 7 days
-const PERSISTED_ROOT_KEYS = new Set(["me", "records", "gov-rates"]);
-
-type CachedEntry = {
-  queryKey: readonly unknown[];
-  data: unknown;
-  dataUpdatedAt: number;
-};
-
-type CachePayload = {
-  savedAt: number;
-  entries: CachedEntry[];
-};
+const ROOTS = new Set(["me", "records", "gov-rates"]);
+const key = (id: string) => `vms-query-cache-v2:${id}`;
+type Entry = { queryKey: readonly unknown[]; data: unknown; dataUpdatedAt: number };
 
 export function clearOfflineCache() {
   if (typeof window === "undefined") return;
+  const user = cachedUser();
   clearOutbox();
-  try {
-    window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // ignore storage quota / privacy errors
-  }
+  if (user) localStorage.removeItem(key(user.id));
+  localStorage.removeItem("vms-query-cache-v1");
+  forgetUser();
 }
+export function hasCachedSession(): boolean { return cachedUser() !== null; }
 
-/** True when a prior signed-in session or cached profile exists locally for offline boot. */
-export function hasCachedSession(): boolean {
-  if (typeof window === "undefined") return false;
+export function hydrateOfflineCache(queryClient: QueryClient): void {
+  const user = cachedUser();
+  if (!user) return;
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as CachePayload;
-      if (
-        parsed &&
-        typeof parsed.savedAt === "number" &&
-        Date.now() - parsed.savedAt < MAX_AGE_MS &&
-        Array.isArray(parsed.entries)
-      ) {
-        const me = parsed.entries.find((e) => Array.isArray(e.queryKey) && e.queryKey[0] === "me" && e.data);
-        if (me) return true;
+    const raw = localStorage.getItem(key(user.id));
+    const entries = raw ? JSON.parse(raw) as Entry[] : [];
+    if (Array.isArray(entries)) for (const entry of entries) {
+      if (Array.isArray(entry.queryKey) && ROOTS.has(String(entry.queryKey[0])) && entry.data !== undefined && !queryClient.getQueryData(entry.queryKey)) {
+        queryClient.setQueryData(entry.queryKey, entry.data, { updatedAt: entry.dataUpdatedAt });
       }
     }
-    for (let i = 0; i < window.localStorage.length; i++) {
-      const key = window.localStorage.key(i);
-      if (key && key.startsWith("sb-") && key.endsWith("-auth-token")) {
-        const val = window.localStorage.getItem(key);
-        if (val && val.includes("access_token")) return true;
-      }
-    }
-  } catch {
-    // ignore storage errors
-  }
-  return false;
+  } catch { /* Corrupt read cache must not prevent offline launch. */ }
+  // The durable outbox is authoritative even if the app closed before its read-cache was saved.
+  queryClient.setQueryData<PropertyRecord[]>(["records"], (rows = []) => mergePendingRecords(rows));
 }
-
-export function attachOfflineCache(queryClient: QueryClient) {
+export function persistOfflineCache(queryClient: QueryClient): void {
+  const user = cachedUser();
+  if (!user) return;
+  const entries: Entry[] = queryClient.getQueryCache().getAll().filter((q) => ROOTS.has(String(q.queryKey[0])) && q.state.data !== undefined)
+    .map((q) => ({ queryKey: q.queryKey, data: q.state.data, dataUpdatedAt: q.state.dataUpdatedAt }));
+  localStorage.setItem(key(user.id), JSON.stringify(entries));
+}
+export function attachOfflineCache(queryClient: QueryClient): void {
   if (typeof window === "undefined") return;
-
-  // 1. Hydrate persisted queries synchronously on boot for instant first paint
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as CachePayload;
-      if (parsed && typeof parsed.savedAt === "number" && Date.now() - parsed.savedAt < MAX_AGE_MS && Array.isArray(parsed.entries)) {
-        for (const entry of parsed.entries) {
-          if (Array.isArray(entry.queryKey) && entry.data !== undefined) {
-            queryClient.setQueryData(entry.queryKey, entry.data, { updatedAt: entry.dataUpdatedAt });
-          }
-        }
-      } else {
-        window.localStorage.removeItem(STORAGE_KEY);
-      }
-    }
-  } catch {
-    // ignore corrupt cache
-  }
-
-  // 2. Debounced persistence whenever key queries succeed
+  hydrateOfflineCache(queryClient);
   let timer: ReturnType<typeof setTimeout> | null = null;
-  const persist = () => {
-    try {
-      const entries: CachedEntry[] = [];
-      for (const q of queryClient.getQueryCache().getAll()) {
-        const root = q.queryKey[0];
-        if (typeof root === "string" && PERSISTED_ROOT_KEYS.has(root) && q.state.status === "success" && q.state.data !== undefined) {
-          entries.push({ queryKey: q.queryKey, data: q.state.data, dataUpdatedAt: q.state.dataUpdatedAt });
-        }
-      }
-      const payload: CachePayload = { savedAt: Date.now(), entries };
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
-    } catch {
-      // ignore storage quota errors
-    }
-  };
-
+  const persist = () => { try { persistOfflineCache(queryClient); } catch { /* Outbox writes separately fail visibly if storage is full. */ } };
   queryClient.getQueryCache().subscribe((event) => {
-    const root = event.query.queryKey[0];
-    if (typeof root !== "string" || !PERSISTED_ROOT_KEYS.has(root)) return;
-    if (event.type !== "updated" || event.query.state.status !== "success") return;
+    if (event.type !== "updated" || !ROOTS.has(String(event.query.queryKey[0]))) return;
     if (timer) clearTimeout(timer);
-    timer = setTimeout(persist, 400);
+    timer = setTimeout(persist, 200);
   });
+  window.addEventListener("pagehide", persist);
 }
