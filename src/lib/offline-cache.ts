@@ -25,12 +25,15 @@ export function hydrateOfflineCache(queryClient: QueryClient): void {
     const entries = raw ? JSON.parse(raw) as Entry[] : [];
     if (Array.isArray(entries)) for (const entry of entries) {
       if (Array.isArray(entry.queryKey) && ROOTS.has(String(entry.queryKey[0])) && entry.data !== undefined && !queryClient.getQueryData(entry.queryKey)) {
-        queryClient.setQueryData(entry.queryKey, entry.data, { updatedAt: entry.dataUpdatedAt });
+        // Records are shown from cache instantly but always refetched on launch (updatedAt 0 = stale).
+        const updatedAt = String(entry.queryKey[0]) === "records" ? 0 : entry.dataUpdatedAt;
+        queryClient.setQueryData(entry.queryKey, entry.data, { updatedAt });
       }
     }
   } catch { /* Corrupt read cache must not prevent offline launch. */ }
   // The durable outbox is authoritative even if the app closed before its read-cache was saved.
-  queryClient.setQueryData<PropertyRecord[]>(["records"], (rows = []) => mergePendingRecords(rows));
+  const cachedRows = queryClient.getQueryData<PropertyRecord[]>(["records"]);
+  if (cachedRows) queryClient.setQueryData<PropertyRecord[]>(["records"], mergePendingRecords(cachedRows), { updatedAt: 0 });
 }
 export function persistOfflineCache(queryClient: QueryClient): void {
   const user = cachedUser();

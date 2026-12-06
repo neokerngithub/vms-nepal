@@ -10,7 +10,6 @@ import { RecordsList } from "@/components/records/RecordsList";
 import { RecordDetail, RecordForm, ReportDialog } from "@/components/records/RecordSheets";
 import { useRecords } from "@/lib/records";
 import { ui, useUI } from "@/lib/ui-store";
-import { Emblem } from "@/components/Emblem";
 import { DocViewer } from "@/components/DocViewer";
 import { LocationPrompt } from "@/components/LocationPrompt";
 import { clearOfflineCache, hydrateOfflineCache } from "@/lib/offline-cache";
@@ -59,6 +58,9 @@ function Shell() {
   const outbox = useOutbox();
   const lastTab = useRef("/map");
   const isTab = tabs.some((t) => t.to === pathname);
+  const keyboardOpen = useKeyboardOpen();
+  // The dock belongs to the three main tabs only; subpages use the header Back button.
+  const showDock = (isTab || sheet) && !keyboardOpen;
   if (isTab) lastTab.current = pathname;
 
   const { detailId, form, reportId, doc } = useUI();
@@ -101,14 +103,12 @@ function Shell() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="sticky top-0 z-30 border-b border-border/80 bg-card/95 shadow-sm px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
+      <header className="sticky top-0 z-30 border-b border-border/60 bg-card/80 backdrop-blur-xl px-2" style={{ paddingTop: "env(safe-area-inset-top)" }}>
         <div className="flex h-12 items-center gap-1">
-          {isTab ? (
-            <span className="flex items-center px-1.5"><Emblem size={28} /></span>
-          ) : (
+          {isTab ? null : (
             <Button variant="ghost" aria-label="Back" className="tap press flex items-center justify-center rounded-full" onClick={() => router.navigate({ to: lastTab.current })}><ArrowLeft /></Button>
           )}
-          <h1 className="text-lg font-semibold">{titles[pathname] ?? "VMS"}</h1>
+          <h1 className={`text-lg font-semibold ${isTab ? "pl-2" : ""}`}>{titles[pathname] ?? "VMS"}</h1>
           <div className="ml-auto flex items-center gap-1.5">
             {outbox.length > 0 && (
               <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2.5 py-1 text-xs font-medium text-primary">
@@ -124,7 +124,7 @@ function Shell() {
         </div>
       </header>
 
-       <main className="flex-1 overscroll-y-contain pb-32">
+       <main className={`flex-1 ${showDock ? "pb-32" : "pb-[calc(env(safe-area-inset-bottom)+1.5rem)]"}`}>
          <section className={pathname === "/map" ? "fixed inset-0 z-0" : "hidden"}>
           <Suspense fallback={<Placeholder title="Loading map" text="Fetching tiles…" />}>
             <MapView records={records} active={pathname === "/map"} canAdd={!!me?.isValuator} />
@@ -137,9 +137,9 @@ function Shell() {
 
       </main>
 
-      {(pathname !== "/map" || sheetOpen) && !doc && <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[1050] h-28 bg-background/85" />}
-      <nav className="fixed inset-x-0 z-[1100] mx-auto flex max-w-lg items-center gap-2 px-3" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
-        <div className="relative grid h-14 flex-1 grid-cols-3 rounded-full border border-border/80 bg-card/95 p-1 shadow-2xl">
+      {showDock && (pathname !== "/map" || sheetOpen) && !doc && <div aria-hidden className="pointer-events-none fixed inset-x-0 bottom-0 z-[1050] h-24 bg-linear-to-t from-background via-background/60 to-transparent" />}
+      {showDock && <nav className="fixed inset-x-0 z-[1100] mx-auto flex max-w-lg items-center gap-2 px-3" style={{ bottom: "max(0.75rem, env(safe-area-inset-bottom))" }}>
+        <div className="relative grid h-14 flex-1 grid-cols-3 rounded-full border border-border/60 bg-card/80 p-1 shadow-2xl backdrop-blur-xl">
           {(() => { const i = tabs.findIndex((t) => t.to === pathname); return (
             <span aria-hidden className="nav-pill absolute inset-y-1 left-1 rounded-full bg-primary" style={{ width: "calc((100% - 0.5rem) / 3)", transform: `translate3d(${Math.max(i, 0) * 100}%,0,0)`, opacity: i < 0 || sheet ? 0 : 1 }} />
           ); })()}
@@ -152,10 +152,10 @@ function Shell() {
             );
           })}
         </div>
-        <Button variant="ghost" aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => { ui.set({ detailId: null, form: null, reportId: null }); setSheet((s) => !s); }} className={`press flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0 shadow-lg ${sheet ? "bg-primary text-primary-foreground" : !isTab ? "border-primary bg-card/95" : "bg-card/90 backdrop-blur-xl"}`}>
+        <Button variant="ghost" aria-label={sheet ? "Close menu" : "Open profile menu"} onClick={() => { ui.set({ detailId: null, form: null, reportId: null }); setSheet((s) => !s); }} className={`press flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border p-0 shadow-lg ${sheet ? "bg-primary text-primary-foreground" : "bg-card/80 backdrop-blur-xl"}`}>
           {sheet ? <X className="h-6 w-6" /> : <Avatar url={me?.profile?.avatar_url} name={name} size={56} />}
         </Button>
-      </nav>
+      </nav>}
 
       <RecordForm />
       <RecordDetail />
@@ -166,7 +166,7 @@ function Shell() {
       {sheet && (
         <>
           <div className="fixed inset-0 z-[1080] bg-overlay" onClick={() => setSheet(false)} />
-          <div role="dialog" aria-label="Account and menu" className="sheet-up fixed inset-x-3 z-[1150] mx-auto max-h-[70vh] max-w-md overflow-y-auto rounded-3xl border border-border/60 bg-card/95 p-4 shadow-xl" style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.25rem)" }}>
+          <div role="dialog" aria-label="Account and menu" className="sheet-up fixed inset-x-3 z-[1150] mx-auto max-h-[70vh] max-w-md overflow-y-auto rounded-3xl border border-border/60 bg-card/85 p-4 shadow-xl backdrop-blur-xl" style={{ bottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 4.25rem)" }}>
             <div className="flex items-center gap-3 rounded-2xl bg-secondary p-3">
               <Avatar url={me?.profile?.avatar_url} name={name} size={48} />
               <div className="min-w-0 flex-1">
@@ -203,4 +203,17 @@ function SheetLink({ to, icon: Icon, label, onSelect }: { to: "/calculator" | "/
       <Icon className="h-5 w-5 text-primary" /><span className="flex-1">{label}</span><ChevronRight className="h-4 w-4 text-muted-foreground" />
     </Link>
   );
+}
+
+/** True while the on-screen keyboard shrinks the visible viewport, so the dock never floats mid-screen. */
+function useKeyboardOpen() {
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const check = () => setOpen(window.innerHeight - vv.height > 150);
+    vv.addEventListener("resize", check);
+    return () => vv.removeEventListener("resize", check);
+  }, []);
+  return open;
 }

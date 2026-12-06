@@ -184,7 +184,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
     <div className="relative h-full w-full">
       <div ref={el} className="h-full w-full" />
 
-      <div className="absolute inset-x-3 top-[3.75rem] z-[500] mx-auto max-w-md">
+      <div className="absolute inset-x-3 top-[calc(env(safe-area-inset-top)+3.75rem)] z-[500] mx-auto max-w-md">
         <div className="flex items-center gap-2 rounded-full border border-border/80 bg-card/90 backdrop-blur-xl shadow-2xl px-4">
           <Search className="h-4 w-4 text-muted-foreground" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search place or 26.452512, 87.271812" className="tap w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground" />
@@ -199,7 +199,7 @@ export default function MapView({ records, active, canAdd }: { records: Property
         )}
       </div>
 
-      <div className="absolute right-3 top-[7.5rem] z-[500] flex flex-col items-end gap-2">
+      <div className="absolute right-3 top-[calc(env(safe-area-inset-top)+7.5rem)] z-[500] flex flex-col items-end gap-2">
         <button aria-label="Map layers" aria-expanded={layersOpen} onClick={() => setLayersOpen((o) => !o)} className="press flex h-12 w-12 items-center justify-center rounded-full border border-border/80 bg-card/90 text-foreground shadow-2xl backdrop-blur-xl"><Layers className="h-5 w-5" /></button>
         {layersOpen && (
           <div className="tab-in flex flex-col gap-1 rounded-2xl border border-border/80 bg-card/90 p-1 shadow-2xl backdrop-blur-xl">
