@@ -20,3 +20,5 @@
 - Map inspection uses abortable browser-side reverse geocoding and shared pure address/prefill helpers; only explicit ward values populate Ward, preventing locality names from being mislabeled.
 - Rate PDFs render in a lazily imported react-pdf module with a matching bundled pdfjs-dist worker; external Google viewing is opt-in to avoid silently sharing private signed links.
 - Leaflet branding is disabled through the attribution prefix, but visible basemap source credits remain to comply with tile-provider licensing.
+- Android APK builds load the prerendered static `dist/client` bundle locally via Capacitor (`webDir: "dist/client"`, no `server.url`) with locally bundled fonts; `src/routes/native-auth.tsx` bridges managed Google OAuth back to `com.vms.meae://login-callback`.
+- Offline persistence is user-scoped (`src/lib/offline-identity.ts`, `src/lib/offline-cache.ts`, `src/lib/offline-outbox.ts`): record creates/edits/soft-deletes write durably to the local outbox before closing forms and sync idempotently with timestamp compare-and-swap conflict checks.

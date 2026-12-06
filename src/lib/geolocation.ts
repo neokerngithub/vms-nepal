@@ -40,6 +40,10 @@ export function classifyLocationError(code?: number): LocationIssue {
 export function classifyNativeLocationError(error: unknown): LocationIssue {
   const code = (error as { code?: number } | null)?.code;
   if (typeof code === "number") return classifyLocationError(code);
+  if (typeof code === "string") {
+    if (code === "OS-PLUG-GLOC-0003" || code === "OS-PLUG-GLOC-0008") return "denied";
+    if (code === "OS-PLUG-GLOC-0007" || code === "OS-PLUG-GLOC-0009" || code === "OS-PLUG-GLOC-0016") return "off";
+  }
   const msg = String((error as { message?: string } | null)?.message ?? error ?? "").toLowerCase();
   if (msg.includes("denied") || msg.includes("permission")) return "denied";
   if (msg.includes("timeout") || msg.includes("timed out")) return "timeout";
@@ -88,7 +92,6 @@ function ua(fallback = ""): string {
 export function isNativeApp(userAgent = ua()): boolean {
   if (typeof window === "undefined") return false;
   if (Capacitor.isNativePlatform()) return true;
-  if ((window as { Capacitor?: unknown }).Capacitor) return true;
   return /; wv[);]/.test(userAgent);
 }
 
