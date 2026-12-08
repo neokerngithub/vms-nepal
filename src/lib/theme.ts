@@ -1,5 +1,3 @@
-import { syncNativeStatusBar } from "@/lib/native";
-
 export type Theme = "dark" | "light";
 const KEY = "vms-theme";
 
@@ -13,5 +11,4 @@ export function applyTheme(t: Theme) {
   el.classList.toggle("dark", t === "dark");
   el.classList.toggle("light", t === "light");
   localStorage.setItem(KEY, t);
-  void syncNativeStatusBar(t);
 }

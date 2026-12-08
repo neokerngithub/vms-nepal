@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { Calculator, MapPin, Repeat, ShieldCheck } from "lucide-react";
 import { Emblem } from "@/components/Emblem";
-import { bootUser } from "@/lib/offline-identity";
+import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -28,8 +28,8 @@ const features = [
 function Index() {
   const navigate = useNavigate();
   useEffect(() => {
-    void bootUser().then((user) => {
-      if (user) navigate({ to: "/map", replace: true });
+    supabase.auth.getSession().then(({ data }) => {
+      if (data.session) navigate({ to: "/map", replace: true });
     });
   }, [navigate]);
 

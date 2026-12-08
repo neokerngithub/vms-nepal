@@ -1,10 +1,4 @@
 import { applyTheme, getTheme } from "@/lib/theme";
-import "@fontsource/manrope/400.css";
-import "@fontsource/manrope/500.css";
-import "@fontsource/manrope/600.css";
-import "@fontsource/manrope/700.css";
-import "@fontsource/sora/600.css";
-import "@fontsource/sora/700.css";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Outlet,
@@ -22,9 +16,6 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { registerOfflineServiceWorker } from "@/lib/pwa";
 import { clearOfflineCache } from "@/lib/offline-cache";
-import { flushOutbox } from "@/lib/offline-outbox";
-import { cachedUser, rememberUser } from "@/lib/offline-identity";
-import { subscribeNativeAppLifecycle } from "@/lib/native";
 
 function NotFoundComponent() {
   return (
@@ -90,7 +81,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
       { name: "theme-color", content: "#004AAD" },
       { title: "VMS" },
       { name: "description", content: "Valuation Management System" },
@@ -105,6 +96,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: appCss,
       },
+      { rel: "preconnect", href: "https://fonts.googleapis.com" },
+      { rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@600;700&display=swap" },
       { rel: "icon", type: "image/png", href: "/favicon.png" },
       { rel: "apple-touch-icon", href: "/icons/icon-192.png" },
       { rel: "manifest", href: "/manifest.webmanifest" },
@@ -136,43 +129,11 @@ function RootComponent() {
   useEffect(() => {
     applyTheme(getTheme());
     registerOfflineServiceWorker();
-    void flushOutbox(queryClient);
-    const onOnline = () => { void flushOutbox(queryClient); void queryClient.invalidateQueries({ queryKey: ["records"] }); void queryClient.invalidateQueries({ queryKey: ["gov-rates"] }); };
-    const retryTimer = setInterval(() => { if (navigator.onLine && document.visibilityState === "visible") void flushOutbox(queryClient); }, 30000);
-    window.addEventListener("online", onOnline);
-    const unsubNative = subscribeNativeAppLifecycle({
-      onAuthDeepLink: () => {
-        router.invalidate();
-        void queryClient.invalidateQueries();
-        if (window.location.pathname === "/auth" || window.location.pathname === "/") {
-          void router.navigate({ to: "/map", replace: true });
-        }
-      },
-      onResume: () => {
-        void flushOutbox(queryClient);
-        if (navigator.onLine) {
-          void queryClient.invalidateQueries({ queryKey: ["records"] });
-        }
-      },
-      onConnectivityChange: (connected) => {
-        if (connected) void flushOutbox(queryClient);
-      },
-    });
-    return () => {
-      clearInterval(retryTimer);
-      window.removeEventListener("online", onOnline);
-      unsubNative();
-    };
-  }, [queryClient, router]);
+  }, []);
   useEffect(() => {
-    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+    const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
-      if (event === "SIGNED_OUT") { clearOfflineCache(); queryClient.clear(); }
-      else if (session?.user) {
-        const previous = cachedUser();
-        if (previous && previous.id !== session.user.id) { queryClient.clear(); }
-        rememberUser(session.user);
-      }
+      if (event === "SIGNED_OUT") clearOfflineCache();
       router.invalidate();
       if (event !== "SIGNED_OUT") queryClient.invalidateQueries();
     });
